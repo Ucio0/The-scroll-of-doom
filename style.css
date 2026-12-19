@@ -4,7 +4,7 @@
   --panel: #1f1f2b;
   --panel2: #2a2a3a;
   --text: #ececf3;
-  --muted: #9a9ab0;
+  --muted: #c4c4d6;
   --accent: #ff2d55;
   --good: #3ddc84;
   --bad: #ff5c5c;
@@ -18,7 +18,7 @@ body {
 }
 .hidden { display: none !important; }
 .muted { color: var(--muted); }
-.small { font-size: 12px; }
+.small { font-size: 13px; }
 .good { color: var(--good); }
 
 button {
@@ -78,7 +78,7 @@ button.danger { color: var(--bad); border-color: var(--bad); }
   user-select: none; touch-action: none;
 }
 .phone-notch { width: 110px; height: 18px; background: #000; border-radius: 0 0 12px 12px; margin: -6px auto 6px; }
-.phone-chin { text-align: center; font-size: 11px; color: #555; padding-top: 6px; }
+.phone-chin { text-align: center; font-size: 12px; color: #999; padding-top: 6px; }
 #app-tabs { display: flex; gap: 4px; padding: 0 4px 6px; overflow-x: auto; }
 .tab { background: #222; font-size: 12px; padding: 4px 8px; border-radius: 12px; white-space: nowrap; }
 .tab.active { background: var(--pc); font-weight: 700; }
@@ -101,7 +101,7 @@ button.danger { color: var(--bad); border-color: var(--bad); }
   border-radius: 14px; border: 2px solid transparent; overflow: hidden; transition: border-color .2s;
 }
 .meme.ready { border-color: var(--good); }
-.meme-head { display: flex; gap: 4px; align-items: center; padding: 6px 8px; font-size: 11px; }
+.meme-head { display: flex; gap: 4px; align-items: center; padding: 6px 8px; font-size: 12px; }
 .meme-head .plat { color: var(--muted); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip { background: var(--cat); color: #111; border-radius: 8px; padding: 1px 6px; font-weight: 700; white-space: nowrap; }
 .meme-visual {
@@ -114,8 +114,8 @@ button.danger { color: var(--bad); border-color: var(--bad); }
 .play { position: absolute; right: 8px; bottom: 4px; font-size: 14px; opacity: .7; }
 @keyframes wiggle { from { transform: rotate(-8deg) scale(1); } to { transform: rotate(8deg) scale(1.08); } }
 @keyframes bob { 50% { transform: translateY(-10px) scale(1.05); } }
-.meme-caption { padding: 4px 10px 8px; font-size: 13px; line-height: 1.25; }
-#feed:not(.slots-1) .meme-caption { font-size: 11px; }
+.meme-caption { padding: 4px 10px 8px; font-size: 14px; line-height: 1.3; }
+#feed:not(.slots-1) .meme-caption { font-size: 12px; }
 .meme-progress { position: relative; height: 4px; background: #000; }
 .meme-progress .fill { background: var(--good); transition: none; }
 .meme-progress .mark { position: absolute; top: -2px; width: 2px; height: 8px; background: #fff; z-index: 1; }
@@ -252,7 +252,7 @@ button.send { font-size: 12px; padding: 6px 8px; min-width: 64px; }
 .tpl .art { position: relative; overflow: hidden; flex: 1; min-height: 0; }
 .tpl .art svg { width: 100%; height: 100%; display: block; }
 .tpl .art.round { border-radius: .8em; margin: .4em .7em; flex: 1; }
-.tpl .sub { color: #8b98a5; font-size: .85em; }
+.tpl .sub { color: #b4bfca; font-size: .85em; }
 .avatar { display: inline-flex; align-items: center; justify-content: center; width: 2.4em; height: 2.4em; border-radius: 50%; color: #fff; font-weight: 800; flex: none; }
 .art.anim svg, .fmt-gif .tpl .art svg { animation: artwiggle 0.7s infinite alternate ease-in-out; }
 @keyframes artwiggle { from { transform: scale(1.04) rotate(-1.2deg); } to { transform: scale(1.12) rotate(1.2deg); } }
@@ -261,10 +261,10 @@ button.send { font-size: 12px; padding: 6px 8px; min-width: 64px; }
 
 /* image macro (Impact text) */
 .macro .art { flex: 1; }
-.imp { position: absolute; left: 0; right: 0; text-align: center; padding: 0 .4em; font-family: Impact, "Arial Black", sans-serif; font-weight: 900;
-  font-size: 1.55em; line-height: 1.05; color: #fff; text-transform: uppercase;
-  text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 3px 0 #000; letter-spacing: .02em; }
-.imp.top { top: .3em; } .imp.bot { bottom: .3em; }
+.imp { position: absolute; left: .5em; right: .5em; text-align: center; padding: .2em .5em; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 800;
+  font-size: 1.25em; line-height: 1.2; color: #111; background: rgba(255,255,255,.94); border-radius: .4em; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.imp:empty { display: none; }
+.imp.top { top: .4em; } .imp.bot { bottom: .4em; }
 
 /* tweet / X */
 .tweet { background: #000; color: #e7e9ea; padding: .6em .7em; }
@@ -341,7 +341,7 @@ button.send { font-size: 12px; padding: 6px 8px; min-width: 64px; }
 .tt-side small { display: block; font-size: .5em; text-align: center; }
 .tt-side .avatar { width: 1.5em; height: 1.5em; font-size: .8em; border: 2px solid #fff; }
 .tt-sub { position: absolute; left: .6em; right: 3.4em; top: 38%; text-align: center; z-index: 2; }
-.tt-sub .w1 { display: inline; background: rgba(0,0,0,.55); padding: .1em .4em; font-weight: 900; font-size: 1.3em; color: #ffe44d; box-decoration-break: clone; -webkit-box-decoration-break: clone; line-height: 1.6; }
+.tt-sub .w1 { display: inline; background: rgba(0,0,0,.82); padding: .1em .4em; font-weight: 900; font-size: 1.3em; color: #fff; box-decoration-break: clone; -webkit-box-decoration-break: clone; line-height: 1.6; }
 .tt-info { position: absolute; left: .6em; right: 3.5em; bottom: .6em; font-size: .9em; z-index: 2; text-shadow: 0 1px 3px #000; }
 .tt-info .tag, .reel-cap .tag { color: #fff; font-weight: 700; }
 .tt-info .music { margin-top: .25em; opacity: .9; }
@@ -415,3 +415,10 @@ button.send { font-size: 12px; padding: 6px 8px; min-width: 64px; }
 .st-head .avatar { width: 2em; height: 2em; }
 .st-cap { position: absolute; left: 8%; right: 8%; top: 42%; z-index: 2; text-align: center; font-weight: 800; background: rgba(0,0,0,.6); padding: .35em .5em; border-radius: .4em; }
 .st-reply { position: absolute; left: .6em; right: .6em; bottom: .5em; z-index: 2; border: 1px solid rgba(255,255,255,.7); border-radius: 1.5em; padding: .35em .8em; font-size: .85em; }
+
+/* coin runner strip at the bottom of the screen */
+body { padding-bottom: 96px; }
+#runner { position: fixed; left: 0; right: 0; bottom: 0; height: 96px; z-index: 45; border-top: 2px solid #3a3a4c; background: #1b1d26; }
+#runner canvas { width: 100%; height: 100%; display: block; }
+.rn-hud { position: absolute; left: 12px; top: 8px; font-size: 13px; color: #fff; background: rgba(0,0,0,.6); padding: 4px 8px; border-radius: 6px; pointer-events: none; }
+.rn-hud b { background: #fff; color: #111; border-radius: 4px; padding: 0 5px; }

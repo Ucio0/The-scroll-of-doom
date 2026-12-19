@@ -405,6 +405,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
   tick(dt);
+  Runner.update(dt);
   render();
   renderAcc += dt;
   if (renderAcc > 0.5) { renderAcc = 0; renderSlow(); }
@@ -781,6 +782,7 @@ function bindInput() {
 
 function boot() {
   bindInput();
+  Runner.init();
   const begin = () => {
     $('app').classList.remove('hidden');
     startDay();

@@ -214,8 +214,8 @@ const countFor = (seed, off, lo, hi) => lo + (hash(seed + off * 131) % (hi - lo)
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function splitCaption(text) {
-  const words = text.toUpperCase().split(' ');
-  if (words.length < 4) return [text.toUpperCase(), ''];
+  const words = text.split(' ');
+  if (words.length < 4) return [text, ''];
   const mid = Math.ceil(words.length / 2);
   return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
 }
