@@ -359,3 +359,22 @@ button.send { font-size: 12px; padding: 6px 8px; min-width: 64px; }
 /* old phone uses art svg */
 .old-meme svg { width: 100%; height: 76px; display: block; }
 .old-meme { font-size: inherit; }
+
+/* more formats */
+.nobody { background: #fff; color: #111; }
+.nb-top { padding: .6em .8em; font-size: 1.15em; line-height: 1.5; }
+.nb-top .nb-empty { height: .6em; }
+.nobody .art { border-top: 1px solid #ddd; }
+.notes { background: #1c1c1e; color: #f2f2f7; padding: .5em .8em; }
+.nt-bar { color: #ffd60a; display: flex; justify-content: space-between; margin-bottom: .3em; }
+.nt-date { text-align: center; color: #8e8e93; font-size: .8em; }
+.nt-title { font-weight: 800; font-size: 1.3em; margin: .3em 0; }
+.nt-lines { font-size: 1em; line-height: 1.6; } .nt-lines .strike { text-decoration: line-through; color: #8e8e93; }
+.comments { background: #121212; color: #fff; }
+.cm-head { padding: .45em .7em; font-weight: 700; border-bottom: 1px solid #333; font-size: 1em; }
+.cm { display: flex; gap: .6em; padding: .4em .7em; font-size: .95em; }
+.cm .avatar { width: 2em; height: 2em; }
+.dm { background: #000; color: #fff; }
+.dm-head { display: flex; align-items: center; gap: .6em; padding: .45em .6em; border-bottom: 1px solid #262626; }
+.dm-bubble { align-self: flex-start; background: #262626; border-radius: 1.2em; padding: .5em .8em; margin: .15em .6em; max-width: 80%; }
+.dm-bubble.me { align-self: flex-end; background: linear-gradient(135deg, #7b3fe4, #3b6cf0); }
