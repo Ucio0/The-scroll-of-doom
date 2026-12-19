@@ -113,20 +113,20 @@ function rollCategory() {
 }
 
 function makeMeme() {
-  let cat, emoji, caption, region = null;
+  let cat, art, caption, region = null;
 
   // Regional memes mix in once unlocked
   for (const rid of save.regions) {
     const r = REGIONS[rid];
     if (Math.random() < r.chance) {
       region = rid;
-      [cat, emoji, caption] = pick(r.memes);
+      [cat, art, caption] = pick(r.memes);
       break;
     }
   }
   if (!region) {
     cat = rollCategory();
-    [emoji, caption] = pick(MEMES[cat]);
+    [art, caption] = pick(MEMES[cat]);
   }
 
   let vibe = CATEGORIES[cat].vibe;
@@ -144,7 +144,8 @@ function makeMeme() {
   const platform = PLATFORMS.find(p => p.id === run.platform);
   return {
     id: ++memeId,
-    cat, vibe, emoji, caption, region, format, duration, baseNeed,
+    cat, vibe, art, caption, region, format, duration, baseNeed,
+    template: pickTemplate(format),
     watched: 0,
     platformName: platform.name,
     platformMult: platform.mult,
@@ -224,6 +225,7 @@ function tryScroll() {
     feed.classList.remove('shake'); void feed.offsetWidth; feed.classList.add('shake');
     const v = notReady.find(m => m.format === 'video');
     $('hint').textContent = v ? 'Watch at least 25% of the video first!' : 'Hey! You didn\'t even look at it yet.';
+    Sound.play('deny');
     return;
   }
 
@@ -235,6 +237,9 @@ function tryScroll() {
     floatText((m.vibe > 0 ? '+' : '') + fmt(val), m.vibe > 0 ? 'good' : 'bad', m.el);
   });
   gainCredits(earned);
+  Sound.play('scroll');
+  Sound.play('coin');
+  if (run.memes.some(m => m.vibe < 0)) Sound.play('bad'); else Sound.play('good');
   run.memesSeen += run.memes.length;
   save.stats.memes += run.memes.length;
 
@@ -274,17 +279,20 @@ function sendToColleague(cid) {
     known[m.cat] = 'like';
     const gain = base * 3;
     gainCredits(gain);
+    Sound.play('send'); Sound.play('loved');
     toast(`${col.face} ${col.name} loved it! +${fmt(gain)}`, 'good');
     log(`${col.name} 😂 loved your ${CATEGORIES[m.cat].name} meme.`);
     run.replies.push({ at: run.time + rand(5, 12), col, value: base * 4 });
   } else if (col.hates.includes(m.cat)) {
     known[m.cat] = 'hate';
+    Sound.play('send'); Sound.play('boss');
     toast(`${col.face} ${col.name} hated it and called the boss!`, 'bad');
     log(`${col.name} 😡 reported you to the boss.`);
     addEffect({ id: 'boss', name: 'Boss is watching (half credits, double thumb pain)', icon: '👔', dur: 15, credits: 0.5 });
   } else {
     known[m.cat] = 'meh';
     gainCredits(base * 0.5);
+    Sound.play('send'); Sound.play('coin');
     toast(`${col.face} ${col.name}: "lol ok" +${fmt(base * 0.5)}`);
   }
 
@@ -297,6 +305,7 @@ function sendToColleague(cid) {
 // ---------------------------------------------------------------- real work break
 
 function startWork() {
+  Sound.play('thump'); Sound.play('workStart');
   run.working = true;
   run.workProgress = 0;
   const sheet = $('sheet');
@@ -306,6 +315,7 @@ function startWork() {
     c.className = 'cell';
     c.addEventListener('click', () => {
       if (c.classList.contains('done') || !run.working) return;
+      Sound.play('cell');
       c.classList.add('done');
       c.textContent = pick(['42', '=SUM', '#REF!', '1,337', 'TBD', '???', '0.00', 'Q3']);
       run.workProgress += 1 / 14;
@@ -317,6 +327,7 @@ function startWork() {
 }
 
 function endWork() {
+  Sound.play('workDone');
   run.working = false;
   run.thumb = 15;
   run.eye = Math.max(0, run.eye - 40);
@@ -349,6 +360,7 @@ function tick(dt) {
       const severity = (run.eye - 45) / 55;
       run.blinkUntil = run.time + 0.25 + severity * 0.9;
       run.blinkStrength = 30 + severity * 20;
+      Sound.play('blink');
       run.nextBlinkAt = run.blinkUntil + rand(1.2, 5) * (1.2 - severity);
     }
     const eyesClosed = run.time < run.blinkUntil;
@@ -364,6 +376,7 @@ function tick(dt) {
   run.replies = run.replies.filter(r => {
     if (run.time < r.at) return true;
     gainCredits(r.value);
+    Sound.play('reply');
     toast(`${r.col.face} ${r.col.name} sent you a meme back! +${fmt(r.value)}`, 'good');
     return false;
   });
@@ -378,10 +391,11 @@ function tick(dt) {
       const val = memeValue({ ...m, vibe: 1 }) * 0.4;
       gainCredits(val);
       save.stats.memes++;
-      $('old-phone-screen').innerHTML = `<div class="old-meme">${m.emoji}</div><div class="small">+${fmt(val)}</div>`;
+      $('old-phone-screen').innerHTML = `<div class="old-meme">${artSvg(m.art, m.id)}</div><div class="small">+${fmt(val)}</div>`;
     }
   }
 
+  if (!run.warned && run.battery / run.batteryMax < 0.2) { run.warned = true; Sound.play('lowBattery'); toast('🪫 Battery low!', 'bad'); }
   if (run.battery <= 0) endRun();
 }
 
@@ -409,7 +423,7 @@ function renderFeed() {
     const cat = CATEGORIES[m.cat];
     const fmtDef = FORMATS[m.format];
     const el = document.createElement('div');
-    el.className = `meme fmt-${m.format}`;
+    el.className = `meme fmt-${m.format} tpl-${m.template}`;
     el.style.setProperty('--cat', cat.color);
     const regionTag = m.region ? `<span class="region">${REGIONS[m.region].icon}</span>` : '';
     el.innerHTML = `
@@ -419,8 +433,7 @@ function renderFeed() {
         <span class="chip">${escapeHtml(cat.name)}</span>
         <span class="fmt">${fmtDef.icon}${m.format === 'video' ? ' 0:' + String(m.duration).padStart(2, '0') : ''}</span>
       </div>
-      <div class="meme-visual"><span>${m.emoji}</span>${m.format === 'video' ? '<div class="play">▶</div>' : ''}</div>
-      <div class="meme-caption">${escapeHtml(m.caption)}</div>
+      <div class="meme-body">${renderMemeBody(m)}</div>
       <div class="meme-progress">${m.format === 'video' ? '<div class="mark"></div>' : ''}<div class="fill"></div></div>`;
     m.el = el;
     m.fillEl = el.querySelector('.meme-progress .fill');
@@ -546,6 +559,7 @@ function floatText(text, kind, anchor) {
 // ---------------------------------------------------------------- run end + shop
 
 function endRun() {
+  Sound.play('dead');
   run.active = false;
   run.working = false;
   $('work-overlay').classList.add('hidden');
@@ -564,6 +578,7 @@ function endRun() {
 }
 
 function openShop() {
+  Sound.play('pageOpen');
   $('runover-overlay').classList.add('hidden');
   $('shop-overlay').classList.remove('hidden');
   renderShop();
@@ -646,11 +661,13 @@ function buy(action, key) {
     save.phone = key;
   }
   save.credits -= cost;
+  if (action !== 'equip') Sound.play('buy'); else Sound.play('click');
   writeSave();
   renderShop();
 }
 
 function startDay() {
+  Sound.play('phoneOn');
   $('shop-overlay').classList.add('hidden');
   $('log').innerHTML = '';
   newRun();
@@ -675,6 +692,9 @@ function playIntro(done) {
     intro.classList.add('fade-out');
     setTimeout(() => { intro.classList.add('hidden'); done(); }, 600);
   };
+  [200, 600, 1000, 1400, 1800, 2200, 2600, 3000, 3400].forEach(t => timers.push(setTimeout(() => Sound.play('footstep'), t)));
+  timers.push(setTimeout(() => Sound.play('chair'), 4600));
+  timers.push(setTimeout(() => Sound.play('phoneOn'), 10600));
   scenes.forEach((id, i) => {
     timers.push(setTimeout(() => {
       scenes.forEach(s => $(s).classList.toggle('active', s === id));
@@ -724,6 +744,24 @@ function bindInput() {
     run.platform = b.dataset.plat;
     renderTabs();
     log(`Switched to ${PLATFORMS.find(p => p.id === run.platform).name}.`);
+  });
+
+  // settings
+  const sliders = [['master', 'vol-master'], ['sfx', 'vol-sfx'], ['music', 'vol-music'], ['ambient', 'vol-ambient']];
+  sliders.forEach(([kind, id]) => {
+    const input = $(id), out = $(id + '-v');
+    input.value = Sound.vol[kind]; out.textContent = Sound.vol[kind];
+    input.addEventListener('input', () => {
+      Sound.set(kind, +input.value); out.textContent = input.value;
+      Sound.ensure(); Sound.startMusic(); Sound.startAmbient();
+    });
+    input.addEventListener('change', () => { if (kind === 'sfx' || kind === 'master') Sound.play('coin'); });
+  });
+  $('settings-btn').addEventListener('click', () => { Sound.play('click'); $('settings-overlay').classList.remove('hidden'); });
+  $('settings-close').addEventListener('click', () => $('settings-overlay').classList.add('hidden'));
+  $('settings-overlay').addEventListener('click', e => { if (e.target.id === 'settings-overlay') $('settings-overlay').classList.add('hidden'); });
+  $('mute-all').addEventListener('click', () => {
+    sliders.forEach(([kind, id]) => { if (kind === 'master') { Sound.set('master', 0); $(id).value = 0; $(id + '-v').textContent = 0; } });
   });
 
   $('to-shop').addEventListener('click', openShop);
