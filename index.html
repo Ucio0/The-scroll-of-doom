@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Scroll of Doom</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ============ INTRO CUTSCENE (one time) ============ -->
+  <div id="intro" class="hidden">
+    <div class="scene" id="scene-walk">
+      <div class="office-wall"></div>
+      <div class="office-floor"></div>
+      <div class="walk-desk">🖥️<div class="walk-chair">🪑</div></div>
+      <div class="caption">Monday. You walk to your desk.</div>
+    </div>
+    <div class="scene" id="scene-sit">
+      <div class="desk-view">
+        <div class="monitor"><div class="monitor-screen"><span class="clock">7:59 AM</span></div></div>
+        <div class="desk-top"><span class="mug">☕</span><span class="papers">📄📄</span></div>
+      </div>
+      <div class="caption">*creak* ... 7:59 AM. One minute until work.</div>
+    </div>
+    <div class="scene" id="scene-phone">
+      <div class="desk-view dim">
+        <div class="monitor"><div class="monitor-screen"><span class="clock">7:59 AM</span></div></div>
+      </div>
+      <div class="hand-phone"><div class="mini-phone"><div class="mini-logo">TakTak</div></div><div class="hand">✋</div></div>
+      <div class="caption">Just one quick scroll...</div>
+    </div>
+    <button id="skip-intro" class="ghost">Skip ⏭</button>
+  </div>
+
+  <!-- ============ GAME ============ -->
+  <div id="app" class="hidden">
+    <header id="topbar">
+      <div class="logo">📜 The Scroll of Doom</div>
+      <div class="top-stats">
+        <span title="Credits you own">💰 <b id="credits">0</b></span>
+        <span title="Credits earned this run">📈 run <b id="run-credits">0</b></span>
+        <span title="Work day">📅 Day <b id="day">1</b></span>
+        <span title="Clock at work">🕗 <b id="work-clock">8:00</b></span>
+      </div>
+    </header>
+
+    <main id="layout">
+      <!-- left: your body is failing -->
+      <section class="panel" id="status-panel">
+        <h3>You</h3>
+        <div class="meter">
+          <label>🔋 Battery <span id="battery-text"></span></label>
+          <div class="bar"><div id="battery-bar" class="fill battery"></div></div>
+        </div>
+        <div class="meter">
+          <label>👍 Thumb pain <span id="thumb-text"></span></label>
+          <div class="bar"><div id="thumb-bar" class="fill thumb"></div></div>
+        </div>
+        <div class="meter">
+          <label>👁️ Eye strain <span id="eye-text"></span></label>
+          <div class="bar"><div id="eye-bar" class="fill eye"></div></div>
+        </div>
+        <h4>Effects</h4>
+        <ul id="effects"><li class="muted">None. Pure brainrot.</li></ul>
+        <h4>Log</h4>
+        <ul id="log"></ul>
+      </section>
+
+      <!-- center: the phone -->
+      <section id="phone-area">
+        <div id="phone" class="phone">
+          <div class="phone-notch"></div>
+          <div id="app-tabs"></div>
+          <div id="screen" class="screen">
+            <div id="feed"></div>
+            <div id="blink-top" class="blink-bar top"></div>
+            <div id="blink-bottom" class="blink-bar bottom"></div>
+            <div id="boss-peek" class="hidden">👔😠</div>
+          </div>
+          <div class="phone-chin" id="phone-name">Brick</div>
+        </div>
+        <div class="controls">
+          <button id="scroll-btn" class="big">⬆️ Scroll <small>(wheel / swipe / Space)</small></button>
+          <div id="hint" class="hint">Watch each meme for a moment before you can scroll.</div>
+        </div>
+      </section>
+
+      <!-- right: social + side hustle -->
+      <section class="panel" id="social-panel">
+        <h3>Colleagues</h3>
+        <p class="muted small">Send the top meme to someone who'll like it. Guess wrong and they call the boss.</p>
+        <div id="colleagues"></div>
+        <div id="old-phone-box" class="hidden">
+          <h3>Old phone 📱💥</h3>
+          <div class="old-phone"><div id="old-phone-screen">...</div></div>
+          <div class="muted small" id="old-phone-rate"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- work break overlay -->
+    <div id="work-overlay" class="overlay hidden">
+      <div class="modal work">
+        <h2>😩 Your thumb hurts.</h2>
+        <p>Time to do some <b>real work</b>. Yikes. Click the cells to fill the spreadsheet.</p>
+        <div id="sheet"></div>
+        <div class="bar"><div id="work-bar" class="fill work"></div></div>
+      </div>
+    </div>
+
+    <!-- run over overlay -->
+    <div id="runover-overlay" class="overlay hidden">
+      <div class="modal">
+        <h2>🪫 Your phone died.</h2>
+        <div id="run-summary"></div>
+        <button id="to-shop" class="big">Go to the upgrade menu</button>
+      </div>
+    </div>
+
+    <!-- shop -->
+    <div id="shop-overlay" class="overlay hidden">
+      <div class="modal shop">
+        <div class="shop-head">
+          <h2>🛒 Upgrades</h2>
+          <div>💰 <b id="shop-credits">0</b></div>
+        </div>
+        <div id="shop"></div>
+        <div class="shop-foot">
+          <button id="reset-save" class="ghost danger">Delete save</button>
+          <button id="start-run" class="big">Start Day <span id="next-day">2</span> ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-layer"></div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
