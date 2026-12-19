@@ -121,16 +121,11 @@ const Sound = (() => {
   }
   function stopMusic() { clearInterval(musicTimer); musicTimer = null; }
 
-  // ---- ambience: office air-conditioning hum + occasional keyboard clacks
+  // ---- ambience: occasional keyboard clacks (no constant wind/hum loop)
   let clackTimer = null;
   function startAmbient() {
     if (!ensure() || ambNodes) return;
-    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
-    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260;
-    s.connect(f); f.connect(ambGain); s.start();
-    const hum = ctx.createOscillator(); hum.frequency.value = 50; hum.type = 'sine';
-    const hg = ctx.createGain(); hg.gain.value = 0.08; hum.connect(hg); hg.connect(ambGain); hum.start();
-    ambNodes = [s, hum];
+    ambNodes = [];
     const clack = () => {
       if (ambNodes) {
         const n = 2 + Math.floor(Math.random() * 6);
