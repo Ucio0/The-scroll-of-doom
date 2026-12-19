@@ -7,6 +7,18 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <button id="settings-btn" title="Settings" aria-label="Settings">⚙️</button>
+  <div id="settings-overlay" class="overlay hidden" style="z-index:90">
+    <div class="modal settings">
+      <h2>⚙️ Settings</h2>
+      <h4>Sound (0–100)</h4>
+      <label class="slider"><span>🔊 Master</span><input id="vol-master" type="range" min="0" max="100" step="1" /><b id="vol-master-v">70</b></label>
+      <label class="slider"><span>🔔 Effects</span><input id="vol-sfx" type="range" min="0" max="100" step="1" /><b id="vol-sfx-v">80</b></label>
+      <label class="slider"><span>🎵 Music</span><input id="vol-music" type="range" min="0" max="100" step="1" /><b id="vol-music-v">40</b></label>
+      <label class="slider"><span>🏢 Office ambience</span><input id="vol-ambient" type="range" min="0" max="100" step="1" /><b id="vol-ambient-v">30</b></label>
+      <div class="shop-foot"><button id="mute-all" class="ghost">Mute all</button><button id="settings-close" class="big">Done</button></div>
+    </div>
+  </div>
   <!-- ============ INTRO CUTSCENE (one time) ============ -->
   <div id="intro" class="hidden">
     <div class="scene" id="scene-walk">
@@ -136,6 +148,8 @@
   </div>
 
   <script src="js/data.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/audio.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

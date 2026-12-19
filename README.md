@@ -12,3 +12,5 @@ Open `index.html` in a browser (no build step, no dependencies).
 - Spend credits in the upgrade menu: phones, split screen, platforms, meme regions, the old phone auto-scroller.
 - Send memes to colleagues: learn their tastes, earn more, or get reported to the boss.
 - Progress is saved in `localStorage`.
+- Sound is synthesized in the browser (no audio files). Use the ⚙️ button (top right) to set master, effects, music and ambience volume from 0 to 100.
+- Memes are drawn as small SVG scenes and shown in feed-style formats: image macro, tweet, Facebook post, Instagram post and Reel, TikTok, group chat, Reddit, GIF, news clip, two-panel and expanding-brain.
