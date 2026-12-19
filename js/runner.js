@@ -1,39 +1,47 @@
-// Coin runner strip at the bottom of the screen. Always moving; A / D (or ← / →) switch lanes.
-// Coins collected during a work day are added to your credits.
+// Coin runner at the bottom of the phone screen: an endless 3-lane subway-track run seen from behind.
+// A / D (or ← / →) switch lanes. Grab coins (added to your credits during a work day), dodge trains.
 'use strict';
 
 const Runner = (() => {
-  const LANES = 5, H = 96;
-  let cv, cx, w = 0, dpr = 1;
-  let lane = 2, x = 2;           // target lane, drawn lane position (smoothed)
-  let dist = 0, spawnIn = 0.6, coins = [], pops = [], streak = 0, total = 0;
+  const LANES = 3, FAR = 60, D0 = 5;
+  let cv, cx, W = 0, H = 0, dpr = 1;
+  let lane = 1, px = 1;                 // target lane and smoothed drawn lane
+  let dist = 0, coinIn = 0.5, trainIn = 3, items = [], pops = [], streak = 0, total = 0, stun = 0;
 
   function init() {
-    const bar = document.createElement('div');
-    bar.id = 'runner';
-    bar.innerHTML = '<canvas></canvas><div class="rn-hud"><b>A</b> ◀ ▶ <b>D</b> &nbsp;collect coins &nbsp;·&nbsp; 🪙 <span id="rn-total">0</span></div>';
-    document.body.appendChild(bar);
-    cv = bar.querySelector('canvas');
+    const box = document.createElement('div');
+    box.id = 'runner';
+    box.innerHTML = '<canvas></canvas><div class="rn-hud">🪙 <span id="rn-total">0</span></div><div class="rn-keys"><b>A</b> ◀ ▶ <b>D</b></div>';
+    $('screen').appendChild(box);
+    cv = box.querySelector('canvas');
     cx = cv.getContext('2d');
     resize();
     window.addEventListener('resize', resize);
     document.addEventListener('keydown', e => {
       if (e.target.closest && e.target.closest('input, textarea')) return;
-      if (e.code === 'KeyA' || e.code === 'ArrowLeft') { lane = Math.max(0, lane - 1); e.preventDefault(); }
-      if (e.code === 'KeyD' || e.code === 'ArrowRight') { lane = Math.min(LANES - 1, lane + 1); e.preventDefault(); }
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') { move(-1); e.preventDefault(); }
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') { move(1); e.preventDefault(); }
     });
+    // tap the left / right half of the runner on touch screens
+    cv.addEventListener('pointerdown', e => { e.stopPropagation(); move(e.offsetX < W / 2 ? -1 : 1); });
   }
+
+  function move(dir) { lane = Math.max(0, Math.min(LANES - 1, lane + dir)); }
 
   function resize() {
     dpr = window.devicePixelRatio || 1;
-    w = cv.clientWidth || window.innerWidth;
-    cv.width = Math.round(w * dpr); cv.height = Math.round(H * dpr);
+    W = cv.clientWidth; H = cv.clientHeight;
+    if (!W || !H) return;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
 
-  // Track geometry: lanes are vertical rails in the middle of the strip, the world scrolls downwards.
-  const trackW = () => Math.min(w - 40, 560);
-  const laneX = l => (w - trackW()) / 2 + trackW() * (l + 0.5) / LANES;
-  const playerY = () => H - 24;
+  // perspective: d = distance ahead of the player (0 = player, FAR = horizon)
+  const horizon = () => 14;
+  const ground = () => H - 10;
+  const scale = d => 1 / (1 + Math.max(d, -0.9) / D0);
+  const yAt = d => horizon() + (ground() - horizon()) * scale(d);
+  const laneW = () => Math.min(W * 0.27, 90);
+  const xAt = (l, d) => W / 2 + (l - 1) * laneW() * scale(d);
 
   function coinValue() {
     if (typeof run === 'undefined' || !run) return 0;
@@ -43,87 +51,157 @@ const Runner = (() => {
 
   function update(dt) {
     if (!cx) return;
+    if (!W || !H || cv.clientWidth !== W) resize();
+    if (!W || !H) return;
     const playing = typeof run !== 'undefined' && run && run.active;
-    const speed = 70 + Math.min(60, dist / 200);
+    const speed = Math.min(24, 13 + dist / 400);
     dist += dt * speed;
-    x += (lane - x) * Math.min(1, dt * 14);
+    stun = Math.max(0, stun - dt);
+    px += (lane - px) * Math.min(1, dt * 16);
 
     if (playing) {
-      spawnIn -= dt;
-      if (spawnIn <= 0) {
-        // coins come in short lines on one lane, sometimes switching lanes
-        const l = Math.floor(Math.random() * LANES), n = 2 + Math.floor(Math.random() * 4);
-        for (let i = 0; i < n; i++) coins.push({ l, y: -10 - i * 22 });
-        spawnIn = 0.9 + Math.random() * 1.2;
+      coinIn -= dt; trainIn -= dt;
+      if (coinIn <= 0) {
+        const l = Math.floor(Math.random() * LANES), n = 3 + Math.floor(Math.random() * 4);
+        if (!items.some(it => it.train && it.l === l && it.d > FAR - 14)) {
+          for (let i = 0; i < n; i++) items.push({ l, d: FAR + i * 2.2 });
+        }
+        coinIn = 1 + Math.random() * 1.1;
+      }
+      if (trainIn <= 0) {
+        const l = Math.floor(Math.random() * LANES);
+        items = items.filter(it => it.train || it.l !== l || it.d < FAR - 2);
+        items.push({ l, d: FAR + 4, train: true, len: 9 });
+        trainIn = 3.5 + Math.random() * 4;
       }
     }
-    const py = playerY();
-    coins.forEach(c => { c.y += dt * speed; });
-    coins = coins.filter(c => {
-      if (!c.got && Math.abs(c.y - py) < 12 && Math.abs(c.l - x) < 0.45) {
-        c.got = true;
+
+    const me = Math.round(px);
+    items.forEach(it => { it.d -= dt * speed; });
+    items = items.filter(it => {
+      if (it.train) {
+        if (!it.hit && it.d < 0.6 && it.d + it.len > 0 && it.l === me) {
+          it.hit = true; stun = 0.8; streak = 0;
+          Sound.play('deny');
+          pops.push({ l: it.l, t: 0, text: 'ouch!', bad: true });
+        }
+        return it.d + it.len > -1;
+      }
+      if (it.d < 0.7 && it.d > -0.7 && it.l === me) {
         streak++;
         const v = coinValue();
         if (playing && v > 0) { gainCredits(v); total += v; }
-        pops.push({ x: laneX(c.l), y: py - 18, t: 0, v });
+        pops.push({ l: it.l, t: 0, text: v ? '+' + fmt(v) : '' });
         Sound.play('coin');
         return false;
       }
-      if (c.y > H + 10) { if (!c.got) streak = 0; return false; }
+      if (it.d < -1) { streak = 0; return false; }
       return true;
     });
     pops.forEach(p => { p.t += dt; });
     pops = pops.filter(p => p.t < 0.7);
-    draw(dt);
+    draw();
+  }
+
+  function quad(g, x1, y1, w1, x2, y2, w2) {
+    g.beginPath(); g.moveTo(x1 - w1, y1); g.lineTo(x1 + w1, y1); g.lineTo(x2 + w2, y2); g.lineTo(x2 - w2, y2); g.closePath(); g.fill();
   }
 
   function draw() {
-    const g = cx;
+    const g = cx, hz = horizon(), lw = laneW();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // tunnel walls
-    g.fillStyle = '#1b1d26'; g.fillRect(0, 0, w, H);
-    const tw = trackW(), left = (w - tw) / 2;
-    g.fillStyle = '#2b2a33'; g.fillRect(left - 10, 0, tw + 20, H);
-    // wall lights scroll by
-    if (left > 30) {
-      g.fillStyle = '#ffd16655';
-      for (let y = (dist % 40) - 40; y < H; y += 40) { g.fillRect(left - 26, y, 6, 16); g.fillRect(left + tw + 20, y, 6, 16); }
+    // tunnel: dark sky, walls, ballast
+    const sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#0d0f1a'); sky.addColorStop(1, '#262a3a');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    const halfFar = lw * 1.7 * scale(FAR), halfNear = lw * 1.7 * scale(-0.6);
+    g.fillStyle = '#4b4f5c'; quad(g, W / 2, hz, halfFar * 2.2, W / 2, H, W);
+    g.fillStyle = '#5c4a3a'; quad(g, W / 2, hz, halfFar, W / 2, H, halfNear);
+    // wall lamps rushing past
+    g.fillStyle = '#ffd166';
+    for (let k = 0; k < 8; k++) {
+      const d = ((k * 8 - dist) % 64 + 64) % 64 - 2, s = scale(d), y = yAt(d);
+      g.globalAlpha = Math.min(1, s * 2);
+      g.fillRect(W / 2 - lw * 2.3 * s - 3 * s, y - 30 * s, 6 * s, 12 * s);
+      g.fillRect(W / 2 + lw * 2.3 * s - 3 * s, y - 30 * s, 6 * s, 12 * s);
     }
-    // sleepers and rails
-    g.fillStyle = '#5b4632';
-    for (let y = (dist % 18) - 18; y < H; y += 18) g.fillRect(left, y, tw, 6);
-    g.strokeStyle = '#9aa3ad'; g.lineWidth = 2;
+    g.globalAlpha = 1;
+    // sleepers
+    g.fillStyle = '#3a2c20';
+    for (let d = -(dist % 2) - 0.5; d < FAR; d += 2) {
+      const s = scale(d), y = yAt(d);
+      g.fillRect(W / 2 - lw * 1.6 * s, y - 2.5 * s, lw * 3.2 * s, 5 * s);
+    }
+    // rails
+    g.strokeStyle = '#b9c0c9'; g.lineWidth = 2;
     for (let l = 0; l < LANES; l++) {
-      const lx = laneX(l);
-      g.beginPath(); g.moveTo(lx - 12, 0); g.lineTo(lx - 12, H); g.moveTo(lx + 12, 0); g.lineTo(lx + 12, H); g.stroke();
+      [-0.28, 0.28].forEach(o => {
+        g.beginPath(); g.moveTo(xAt(l + o, FAR), hz + 1); g.lineTo(xAt(l + o, -0.6), H); g.stroke();
+      });
     }
-    // coins
-    coins.forEach(c => {
-      const cxp = laneX(c.l), s = Math.abs(Math.sin(dist / 14 + c.y / 30));
-      g.fillStyle = '#ffcc33'; g.strokeStyle = '#b8860b'; g.lineWidth = 2;
-      g.beginPath(); g.ellipse(cxp, c.y, 2 + 6 * s, 8, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-    });
-    // the runner: office worker seen from behind, tie flapping over the shoulder
-    const px = laneX(0) + (laneX(1) - laneX(0)) * x, py = playerY(), step = Math.sin(dist / 6);
-    g.fillStyle = '#00000055'; g.beginPath(); g.ellipse(px, py + 14, 12, 4, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#2d3142'; g.lineWidth = 5; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(px - 4, py + 4); g.lineTo(px - 5, py + 13 + step * 2); g.moveTo(px + 4, py + 4); g.lineTo(px + 5, py + 13 - step * 2); g.stroke();
-    g.fillStyle = '#4a6fa5'; g.beginPath(); g.roundRect(px - 10, py - 12, 20, 18, 5); g.fill();
-    g.strokeStyle = '#4a6fa5'; g.lineWidth = 4;
-    g.beginPath(); g.moveTo(px - 9, py - 8); g.lineTo(px - 14, py + 2 + step * 3); g.moveTo(px + 9, py - 8); g.lineTo(px + 14, py + 2 - step * 3); g.stroke();
-    g.fillStyle = '#c0392b'; g.beginPath(); g.moveTo(px + 3, py - 12); g.lineTo(px + 12, py - 20 + step * 2); g.lineTo(px + 7, py - 10); g.fill();
-    g.fillStyle = '#4a3020'; g.beginPath(); g.arc(px, py - 18, 8, 0, Math.PI * 2); g.fill();
-    // +credits pops
-    g.font = 'bold 13px system-ui, sans-serif'; g.textAlign = 'center';
+    // items far to near, then the player
+    items.slice().sort((a, b) => b.d - a.d).forEach(it => it.train ? drawTrain(it) : drawCoin(it));
+    drawPlayer();
+    g.textAlign = 'center'; g.font = 'bold 14px system-ui, sans-serif';
     pops.forEach(p => {
-      if (!p.v) return;
-      g.globalAlpha = 1 - p.t / 0.7; g.fillStyle = '#ffe066';
-      g.fillText('+' + fmt(p.v), p.x, p.y - p.t * 30);
-      g.globalAlpha = 1;
+      if (!p.text) return;
+      g.globalAlpha = 1 - p.t / 0.7; g.fillStyle = p.bad ? '#ff6b6b' : '#ffe066';
+      g.fillText(p.text, xAt(p.l, 0), ground() - 58 - p.t * 30);
     });
+    g.globalAlpha = 1;
     const el = document.getElementById('rn-total');
     if (el) el.textContent = fmt(total);
   }
 
-  return { init, update, height: H };
+  function drawCoin(it) {
+    if (it.d > FAR) return;
+    const g = cx, s = scale(it.d), x = xAt(it.l, it.d), y = yAt(it.d) - 16 * s;
+    const spin = Math.abs(Math.cos(dist / 3 + it.d));
+    g.fillStyle = '#ffcc33'; g.strokeStyle = '#a87400'; g.lineWidth = Math.max(1, 2 * s);
+    g.beginPath(); g.ellipse(x, y, Math.max(1, 9 * s * (0.3 + 0.7 * spin)), 9 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+
+  function drawTrain(it) {
+    const g = cx;
+    const dF = Math.max(it.d, -0.6), dB = Math.min(it.d + it.len, FAR);
+    if (dF > FAR) return;
+    const sF = scale(dF), sB = scale(dB), xF = xAt(it.l, dF), xB = xAt(it.l, dB), yF = yAt(dF), yB = yAt(dB);
+    const hw = 0.46 * laneW(), ht = 62;
+    g.fillStyle = '#9aa7b4'; // roof
+    g.beginPath(); g.moveTo(xF - hw * sF, yF - ht * sF); g.lineTo(xF + hw * sF, yF - ht * sF); g.lineTo(xB + hw * sB, yB - ht * sB); g.lineTo(xB - hw * sB, yB - ht * sB); g.closePath(); g.fill();
+    if (it.l !== 1) { // the side facing the middle lane
+      const side = it.l < 1 ? 1 : -1;
+      g.fillStyle = '#2f6f8f';
+      g.beginPath(); g.moveTo(xF + side * hw * sF, yF); g.lineTo(xF + side * hw * sF, yF - ht * sF); g.lineTo(xB + side * hw * sB, yB - ht * sB); g.lineTo(xB + side * hw * sB, yB); g.closePath(); g.fill();
+    }
+    if (it.d < -0.6) return;
+    g.fillStyle = '#3d8bb0'; g.fillRect(xF - hw * sF, yF - ht * sF, hw * 2 * sF, ht * sF);
+    g.fillStyle = '#cfefff'; g.fillRect(xF - hw * 0.75 * sF, yF - ht * 0.85 * sF, hw * 1.5 * sF, ht * 0.32 * sF);
+    g.fillStyle = '#ffe680';
+    g.beginPath(); g.arc(xF - hw * 0.6 * sF, yF - ht * 0.2 * sF, 4 * sF, 0, Math.PI * 2); g.arc(xF + hw * 0.6 * sF, yF - ht * 0.2 * sF, 4 * sF, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.font = `bold ${Math.max(5, 9 * sF)}px system-ui, sans-serif`; g.textAlign = 'center';
+    g.fillText('LATE', xF, yF - ht * 0.4 * sF);
+  }
+
+  // the runner: an office worker seen from behind, tie flapping over the shoulder
+  function drawPlayer() {
+    const g = cx, x = W / 2 + (px - 1) * laneW(), y = ground(), step = Math.sin(dist * 2.2);
+    g.save(); g.translate(x, y);
+    if (stun > 0 && Math.floor(stun * 12) % 2) g.globalAlpha = 0.35;
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, 0, 14, 4, 0, 0, Math.PI * 2); g.fill();
+    g.rotate((lane - px) * 0.4);
+    g.lineCap = 'round';
+    g.strokeStyle = '#2d3142'; g.lineWidth = 6;
+    g.beginPath(); g.moveTo(-5, -16); g.lineTo(-6, -2 - Math.max(0, step) * 6); g.moveTo(5, -16); g.lineTo(6, -2 - Math.max(0, -step) * 6); g.stroke();
+    g.fillStyle = '#e8e8f0'; g.beginPath(); g.roundRect(-11, -38, 22, 24, 6); g.fill();
+    g.strokeStyle = '#e8e8f0'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(-10, -34); g.lineTo(-16, -22 + step * 5); g.moveTo(10, -34); g.lineTo(16, -22 - step * 5); g.stroke();
+    g.fillStyle = '#c0392b'; g.beginPath(); g.moveTo(3, -38); g.lineTo(15, -46 + step * 3); g.lineTo(8, -36); g.fill();
+    g.fillStyle = '#5a3a22'; g.beginPath(); g.arc(0, -46, 9, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#222'; g.fillRect(-11, -30, 4, 10);
+    g.restore();
+    g.globalAlpha = 1;
+  }
+
+  return { init, update };
 })();
