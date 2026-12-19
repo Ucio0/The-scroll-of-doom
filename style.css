@@ -378,3 +378,40 @@ button.send { font-size: 12px; padding: 6px 8px; min-width: 64px; }
 .dm-head { display: flex; align-items: center; gap: .6em; padding: .45em .6em; border-bottom: 1px solid #262626; }
 .dm-bubble { align-self: flex-start; background: #262626; border-radius: 1.2em; padding: .5em .8em; margin: .15em .6em; max-width: 80%; }
 .dm-bubble.me { align-self: flex-end; background: linear-gradient(135deg, #7b3fe4, #3b6cf0); }
+
+/* formats: linkedin, poll, wikihow, review, slack, story */
+.li { background: #fff; color: #191919; }
+.li-head { display: flex; gap: .5em; align-items: center; padding: .45em .6em; }
+.li-text { padding: 0 .7em .4em; font-size: .95em; }
+.li-bar { padding: .35em .7em; font-size: .8em; color: #666; border-top: 1px solid #e6e6e6; }
+.poll { background: #000; color: #e7e9ea; padding: .6em .7em; }
+.pl-opts { padding: .2em .7em .5em; display: flex; flex-direction: column; gap: .3em; }
+.pl-o { position: relative; display: flex; justify-content: space-between; padding: .3em .5em; border-radius: .3em; overflow: hidden; font-size: .9em; }
+.pl-o span { position: absolute; left: 0; top: 0; bottom: 0; background: #333639; z-index: 0; }
+.pl-o.win span { background: #1d9bf0; }
+.pl-o b, .pl-o i { position: relative; z-index: 1; font-style: normal; }
+.wh { background: #fff; color: #222; }
+.wh-top { background: #93b874; color: #fff; padding: .35em .7em; font-size: .9em; }
+.wh-step { display: flex; gap: .6em; align-items: center; padding: .5em .7em; font-weight: 700; font-size: 1em; }
+.wh-n { background: #93b874; color: #fff; width: 1.8em; height: 1.8em; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.review { background: #fff; color: #111; }
+.rv-body { padding: .4em .7em .5em; }
+.rv-stars { color: #ff9900; font-size: 1.1em; } .rv-stars span { color: #ccc; }
+.rv-title { font-weight: 800; }
+.rv-text { font-size: .95em; margin: .2em 0; }
+.slack { background: #1a1d21; color: #d1d2d3; }
+.sl-head { padding: .45em .7em; font-weight: 800; border-bottom: 1px solid #333; color: #fff; }
+.sl-msg { display: flex; gap: .6em; padding: .45em .7em 0; font-size: .95em; }
+.sl-msg .avatar { border-radius: .4em; }
+.sl-reacts { display: flex; gap: .35em; padding: .1em .7em .5em; font-size: .8em; flex-wrap: wrap; }
+.sl-reacts span { background: #2c2f33; border: 1px solid #3a3d42; border-radius: 1em; padding: .1em .5em; }
+.sl-reacts .sl-thread { background: none; border: none; color: #4ea1ff; }
+.story { background: #000; color: #fff; }
+.story .art { position: absolute; inset: 0; }
+.st-bars { position: absolute; top: .4em; left: .5em; right: .5em; display: flex; gap: .25em; z-index: 2; }
+.st-bars i { flex: 1; height: 3px; background: rgba(255,255,255,.35); border-radius: 2px; }
+.st-bars i.done { background: #fff; } .st-bars i.now { background: linear-gradient(90deg, #fff 55%, rgba(255,255,255,.35) 55%); }
+.st-head { position: absolute; top: 1em; left: .6em; display: flex; gap: .5em; align-items: center; z-index: 2; text-shadow: 0 1px 3px #000; }
+.st-head .avatar { width: 2em; height: 2em; }
+.st-cap { position: absolute; left: 8%; right: 8%; top: 42%; z-index: 2; text-align: center; font-weight: 800; background: rgba(0,0,0,.6); padding: .35em .5em; border-radius: .4em; }
+.st-reply { position: absolute; left: .6em; right: .6em; bottom: .5em; z-index: 2; border: 1px solid rgba(255,255,255,.7); border-radius: 1.5em; padding: .35em .8em; font-size: .85em; }
