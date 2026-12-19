@@ -3,7 +3,7 @@
 A C# / Unity port of the browser game in the repository root (`index.html`, `js/`). The web version
 is unchanged and still works on its own.
 
-Made for **Unity 6.7 LTS** (`ProjectSettings/ProjectVersion.txt` says `6000.7.0f1`). Any Unity 6
+Made for **Unity 6.7 LTS, version 6000.7.1f1** (set in `ProjectSettings/ProjectVersion.txt`). Any Unity 6
 editor should open it; Unity Hub offers to switch versions if yours differs.
 
 ## Open and play

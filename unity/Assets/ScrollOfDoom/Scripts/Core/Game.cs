@@ -43,14 +43,19 @@ namespace ScrollOfDoom
         void OnDestroy() { if (I == this) I = null; }
         void OnApplicationQuit() => Save?.Write(true);
 
+        /// Makes sure there is an EventSystem with an input module that matches the active input handling.
+        /// With the Input System package (core in Unity 6.7) it always uses InputSystemUIInputModule.
         static void EnsureEventSystem()
         {
-            if (FindFirstObjectByType<EventSystem>()) return;
-            var es = new GameObject("EventSystem", typeof(EventSystem));
-#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
-            es.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+            var es = FindFirstObjectByType<EventSystem>();
+            if (!es) es = new GameObject("EventSystem", typeof(EventSystem)).GetComponent<EventSystem>();
+#if ENABLE_INPUT_SYSTEM
+            var legacy = es.GetComponent<StandaloneInputModule>();
+            if (legacy) DestroyImmediate(legacy);
+            if (!es.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>())
+                es.gameObject.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
 #else
-            es.AddComponent<StandaloneInputModule>();
+            if (!es.GetComponent<BaseInputModule>()) es.gameObject.AddComponent<StandaloneInputModule>();
 #endif
         }
 
