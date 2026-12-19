@@ -228,6 +228,8 @@ namespace ScrollOfDoom
             runnerRt.anchorMin = Vector2.zero; runnerRt.anchorMax = new Vector2(1, 0);
             runnerRt.pivot = new Vector2(0.5f, 0);
             runnerRt.sizeDelta = new Vector2(0, 150);
+            // a Graphic needs a CanvasRenderer; add it explicitly (without it the GraphicRaycaster throws and nothing is clickable)
+            if (!runnerRt.GetComponent<CanvasRenderer>()) runnerRt.gameObject.AddComponent<CanvasRenderer>();
             Runner = runnerRt.gameObject.AddComponent<CoinRunner>();
             Runner.Game = game;
             Runner.BuildHud();

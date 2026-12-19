@@ -1,15 +1,15 @@
 using UnityEngine;
-#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+#if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
 
 namespace ScrollOfDoom
 {
-    /// Keyboard input that works with either the legacy Input Manager or the Input System package,
-    /// whichever the project has enabled (Project Settings > Player > Active Input Handling).
+    /// Keyboard input. Uses the Input System package whenever it is enabled (it is a core package in
+    /// Unity 6.7), and falls back to the legacy Input Manager otherwise.
     public static class InputCompat
     {
-#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+#if ENABLE_INPUT_SYSTEM
         static bool Down(params Key[] keys)
         {
             var k = Keyboard.current;
