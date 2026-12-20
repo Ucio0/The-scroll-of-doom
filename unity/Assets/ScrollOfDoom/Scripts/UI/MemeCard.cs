@@ -288,6 +288,7 @@ namespace ScrollOfDoom
                     case "review": Review(body); break;
                     case "slack": Slack(body); break;
                     case "story": Story(body); break;
+                    case "upload": Upload(body); break;
                     default: Macro(body); break;
                 }
             }
@@ -353,6 +354,38 @@ namespace ScrollOfDoom
                 IconText(actions, "👍", "Like", 0.9f, "#65676b", true);
                 IconText(actions, "💬", "Comment", 0.9f, "#65676b", true);
                 IconText(actions, "", "↪ Share", 0.9f, "#65676b", true);
+            }
+
+            /// A meme uploaded to memes/<category>/: the whole picture, letterboxed, never cropped
+            /// (the joke is usually written in the picture), with the file name as the caption.
+            void Upload(RectTransform body)
+            {
+                var root = Root(body, "#000000");
+                var col = Col(root); col.Stretch();
+                string n = First(Name(1));
+                var head = Row(col, Px(0.6f), Pad(0.6f, 0.45f));
+                Ring(head, m.Id, n);
+                Label(head, n, 1f, "#ffffff", true).horizontalOverflow = HorizontalWrapMode.Overflow;
+                Spacer(head);
+                Label(head, "•••", 1f, "#aaaaaa");
+                var cap = Col(col, new RectOffset(Px(0.7f), Px(0.7f), 0, Px(0.35f)));
+                Label(cap, m.Caption, 1.05f, "#ffffff", true);
+                var box = UIKit.Box(col, "Media", C("#111111")).rectTransform;
+                box.LE(minH: Px(2), flexH: 1, flexW: 1);
+                box.gameObject.AddComponent<RectMask2D>();
+                var tex = GameArt.Art(m.Art, gray);
+                var raw = UIKit.Rect("Upload", box).gameObject.AddComponent<RawImage>();
+                raw.raycastTarget = false;
+                raw.texture = tex;
+                raw.rectTransform.anchorMin = raw.rectTransform.anchorMax = V(0.5f, 0.5f);
+                var fit = raw.gameObject.AddComponent<AspectRatioFitter>();
+                fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+                fit.aspectRatio = tex ? (float)tex.width / tex.height : 1f;
+                var stats = Row(col, Px(1.1f), Pad(0.7f, 0.4f));
+                Label(stats, "♡ " + Count(8, 200, 2000000), 0.9f, "#dddddd").horizontalOverflow = HorizontalWrapMode.Overflow;
+                IconText(stats, "💬", Count(1, 40, 9000), 0.9f, "#dddddd");
+                Label(stats, "➤", 0.9f, "#dddddd");
+                Spacer(stats);
             }
 
             void Insta(RectTransform body)

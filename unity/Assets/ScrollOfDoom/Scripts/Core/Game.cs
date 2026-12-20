@@ -85,6 +85,9 @@ namespace ScrollOfDoom
 
         string RollCategory() => Util.WeightedPick(GameContent.Categories.Select(c => new KeyValuePair<string, float>(c.Id, c.Weight)).ToList());
 
+        /// Chance that a category with uploaded memes shows one of them instead of a drawn meme.
+        const float UserMemeChance = 0.35f;
+
         Meme MakeMeme()
         {
             for (int guard = 0; guard < 50; guard++)
@@ -102,10 +105,18 @@ namespace ScrollOfDoom
                         break;
                     }
                 }
+                bool upload = false;
                 if (region == null)
                 {
                     cat = RollCategory();
-                    var e = Util.Pick(GameContent.Memes[cat]);
+                    // memes uploaded to memes/<category>/ (see tools/build-memes.js) mix in with the drawn ones
+                    var pool = GameContent.Memes[cat];
+                    if (GameContent.UserMemes.TryGetValue(cat, out var uploads) && uploads.Length > 0 && Random.value < UserMemeChance)
+                    {
+                        pool = uploads;
+                        upload = true;
+                    }
+                    var e = Util.Pick(pool);
                     art = e.Art; caption = e.Caption;
                 }
 
@@ -117,7 +128,7 @@ namespace ScrollOfDoom
 
                 var phone = CurrentPhone;
                 string format = "picture";
-                if (!phone.Gray) format = Util.WeightedPick(new List<KeyValuePair<string, float>>
+                if (!phone.Gray && !upload) format = Util.WeightedPick(new List<KeyValuePair<string, float>>
                     { new KeyValuePair<string, float>("picture", 45), new KeyValuePair<string, float>("gif", 30), new KeyValuePair<string, float>("video", 25) });
                 int duration = format == "video" ? Mathf.RoundToInt(Util.Rand(6, 16)) : 0;
                 float baseNeed = format == "video" ? duration * 0.25f : GameContent.Format(format).MinView;
@@ -126,7 +137,7 @@ namespace ScrollOfDoom
                 {
                     Id = ++memeId, Cat = cat, Vibe = vibe, Art = art, Caption = caption, Region = region,
                     Format = format, Duration = duration, BaseNeed = baseNeed,
-                    Template = Util.WeightedPick(GameContent.FormatsByKind[format]),
+                    Template = upload ? "upload" : Util.WeightedPick(GameContent.FormatsByKind[format]),
                     PlatformName = platform.Name, PlatformMult = platform.Mult,
                 };
             }

@@ -18,6 +18,10 @@ Open `index.html` in a browser (no build step, no dependencies).
 - Sound is synthesized in the browser (no audio files). Use the ⚙️ button (top right) to set master, effects, music and ambience volume from 0 to 100.
 - Memes are drawn as small SVG scenes and shown in feed-style formats: image macro, tweet, Facebook post, Instagram post and Reel, TikTok, group chat, Reddit, GIF, news clip, two-panel, expanding-brain, LinkedIn post, poll, wikiHow step, product review, Slack message and story.
 
+## Your own memes
+
+Put pictures in `memes/<category>/` (funny, dark, conspiracy, sad, war, peace, games, stocks, influencers, motivational, food, animals, couples). The file name is the caption. Then run `node tools/build-memes.js` from the repository root: it updates `js/user-memes.js` for the web game and copies the pictures into the Unity port. A category with uploaded memes shows one about a third of the time. See [`memes/README.txt`](memes/README.txt).
+
 ## Unity version
 
 A Unity (C#) port lives in [`unity/`](unity/README.md). Open that folder with Unity 6.7 LTS or any Unity 6 editor and press Play.
