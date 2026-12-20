@@ -27,10 +27,12 @@ namespace ScrollOfDoom
 
         public static Texture2D Art(string key, bool gray = false)
         {
-            if (!GameContent.SceneKeys.Contains(key)) key = "desk_person_0"; // same fallback as the web version
+            // "user:<cat>/<name>": a meme uploaded to memes/ (copied to Resources/SodMemes by tools/build-memes.js)
+            bool upload = key != null && key.StartsWith("user:");
+            if (!upload && !GameContent.SceneKeys.Contains(key)) key = "desk_person_0"; // same fallback as the web version
             var cache = gray ? grayArt : art;
             if (cache.TryGetValue(key, out var tex) && tex) return tex;
-            var color = LoadPng("SodArt/" + key);
+            var color = upload ? LoadPng("SodMemes/" + key.Substring(5)) ?? Art("desk_person_0") : LoadPng("SodArt/" + key);
             if (!gray) { art[key] = color; return color; }
             if (color == null) return null;
             var g = new Texture2D(color.width, color.height, TextureFormat.RGBA32, false);

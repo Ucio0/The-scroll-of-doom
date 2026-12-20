@@ -53,3 +53,6 @@ Edit the web version's `js/data.js` / `js/art.js`, then from the repository root
 node unity/Tools/generate-content.js   # memes, categories, phones, ... -> GameContent.Generated.cs
 node unity/Tools/render-assets.js      # meme drawings + emoji -> Resources (needs Playwright + Chromium)
 ```
+
+Uploaded memes (the repository's `memes/` folder) are copied to `Resources/SodMemes/` and listed in
+`Scripts/Data/UserMemes.Generated.cs` by `node tools/build-memes.js`. PNG and JPG only.

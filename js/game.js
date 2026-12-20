@@ -113,6 +113,9 @@ function rollCategory() {
   return weightedPick(Object.entries(CATEGORIES).map(([k, c]) => [k, c.weight]));
 }
 
+// chance that a category with uploaded memes shows one of them instead of a drawn meme
+const USER_MEME_CHANCE = 0.35;
+
 function makeMeme() {
   let cat, art, caption, region = null;
 
@@ -125,9 +128,17 @@ function makeMeme() {
       break;
     }
   }
+  let file = null, fileKind = null;
   if (!region) {
     cat = rollCategory();
-    [art, caption] = pick(MEMES[cat]);
+    // memes uploaded to memes/<category>/ (see tools/build-memes.js) mix in with the drawn ones
+    const uploads = typeof USER_MEMES !== 'undefined' ? USER_MEMES[cat] : null;
+    if (uploads && uploads.length && Math.random() < USER_MEME_CHANCE) {
+      [file, caption, fileKind] = pick(uploads);
+      art = null;
+    } else {
+      [art, caption] = pick(MEMES[cat]);
+    }
   }
 
   let vibe = CATEGORIES[cat].vibe;
@@ -138,15 +149,15 @@ function makeMeme() {
 
   const phone = currentPhone();
   let format = 'picture';
-  if (!phone.gray) format = weightedPick([['picture', 45], ['gif', 30], ['video', 25]]);
+  if (!phone.gray) format = file ? fileKind : weightedPick([['picture', 45], ['gif', 30], ['video', 25]]);
   const duration = format === 'video' ? Math.round(rand(6, 16)) : 0;
   const baseNeed = format === 'video' ? duration * 0.25 : FORMATS[format].minView;
 
   const platform = PLATFORMS.find(p => p.id === run.platform);
   return {
     id: ++memeId,
-    cat, vibe, art, caption, region, format, duration, baseNeed,
-    template: pickTemplate(format),
+    cat, vibe, art, caption, region, format, duration, baseNeed, file,
+    template: file ? 'upload' : pickTemplate(format),
     watched: 0,
     platformName: platform.name,
     platformMult: platform.mult,
@@ -410,7 +421,7 @@ function tick(dt) {
       const val = memeValue({ ...m, vibe: 1 }) * 0.4;
       gainCredits(val);
       save.stats.memes++;
-      $('old-phone-screen').innerHTML = `<div class="old-meme">${artSvg(m.art, m.id)}</div><div class="small">+${fmt(val)}</div>`;
+      $('old-phone-screen').innerHTML = `<div class="old-meme">${m.file ? uploadMedia(m, true) : artSvg(m.art, m.id)}</div><div class="small">+${fmt(val)}</div>`;
     }
   }
 

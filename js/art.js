@@ -222,7 +222,21 @@ function splitCaption(text) {
 
 const avatar = (seed, name) => `<span class="avatar" style="background:${pickSeed(FACES, seed, 3)}">${esc(name[0].toUpperCase())}</span>`;
 
+// A meme uploaded to memes/<category>/: shown whole (not cropped), since the text is usually in the picture.
+function uploadMedia(m, still = false) {
+  const src = esc(encodeURI(m.file));
+  if (m.format === 'video' && !still) return `<video src="${src}" autoplay muted loop playsinline></video>`;
+  if (/\.mp4$/i.test(m.file)) return `<video src="${src}" muted playsinline preload="metadata"></video>`;
+  return `<img src="${src}" alt="${esc(m.caption)}" draggable="false">`;
+}
+
 const FORMAT_RENDER = {
+  upload: m => {
+    const n = pickSeed(NAMES, m.id, 1);
+    return `<div class="tpl upload"><div class="ig-head"><span class="ring">${avatar(m.id, n)}</span><b>${esc(n.split('.')[0])}</b><span class="dots">•••</span></div>
+      <div class="up-cap">${esc(m.caption)}</div><div class="up-media">${uploadMedia(m)}</div>
+      <div class="up-stats"><span>♡ ${kfmt(countFor(m.id, 8, 200, 2000000))}</span><span>💬 ${kfmt(countFor(m.id, 1, 40, 9000))}</span><span>➤</span></div></div>`;
+  },
   macro: m => {
     const [t, b] = splitCaption(m.caption);
     return `<div class="tpl macro"><div class="art">${artSvg(m.art, m.id)}</div><div class="imp top">${esc(t)}</div><div class="imp bot">${esc(b)}</div></div>`;
