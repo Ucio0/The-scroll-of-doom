@@ -32,6 +32,8 @@ namespace ScrollOfDoom
         GameObject bossPeek;
         public CoinRunner Runner { get; private set; }
         readonly List<MemeCard> cards = new List<MemeCard>();
+        readonly List<Image> selectRings = new List<Image>();
+        RectTransform layoutRt, phoneArea, phoneRing, phoneRt, controlsRt;
         // colleagues
         class ColView { public ColleagueDef def; public Button send; public Text sendText, known; }
         readonly List<ColView> colViews = new List<ColView>();
@@ -43,6 +45,7 @@ namespace ScrollOfDoom
         RectTransform sheet;
         Image workBar;
         Text runSummary, shopCredits, nextDay;
+        GameObject runOverDied, runOverEarly;
         RectTransform shopUpgrades, shopRight;
         readonly Dictionary<string, (Slider slider, Text value)> sliders = new Dictionary<string, (Slider, Text)>();
         RectTransform toastLayer, fxLayer;
@@ -84,6 +87,7 @@ namespace ScrollOfDoom
             layout.pivot = new Vector2(0.5f, 1);
             layout.sizeDelta = new Vector2(1200, -76);
             layout.anchoredPosition = new Vector2(0, -70);
+            layoutRt = layout;
 
             var left = Panel(layout, "Status", 0, 260);
             BuildStatus(left);
@@ -191,14 +195,18 @@ namespace ScrollOfDoom
             area.pivot = new Vector2(0.5f, 1);
             area.sizeDelta = new Vector2(340, 760);
             area.anchoredPosition = new Vector2(-20, 0);
+            phoneArea = area;
 
             var ring = UIKit.Box(area, "PhoneRing", Util.Hex("#333333"), 45);
             ring.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, 3), new Vector2(346, 626));
+            phoneRing = ring.rectTransform;
             var phone = UIKit.Box(area, "Phone", Util.Hex("#050507"), 42);
             phone.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(340, 620));
             phone.raycastTarget = true;
+            phoneRt = phone.rectTransform;
             var input = phone.gameObject.AddComponent<PhoneInput>();
             input.Game = game;
+            input.Tap = TapAt;
             var col = phone.rectTransform;
             col.VLayout(new RectOffset(12, 12, 10, 8), 4);
 
@@ -256,11 +264,17 @@ namespace ScrollOfDoom
 
             // controls under the phone
             var controls = UIKit.Rect("Controls", area);
-            controls.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -636), new Vector2(420, 100));
+            controls.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -636), new Vector2(620, 100));
+            controlsRt = controls;
             controls.VLayout(null, 8, TextAnchor.UpperCenter);
             controls.GetComponent<VerticalLayoutGroup>().childForceExpandWidth = false;
-            var scrollBtn = UIKit.Btn(controls, "Scroll  <size=12>(wheel / swipe / Space)</size>", UIKit.Accent, game.TryScroll, 18, null, "⬆️");
+            var buttons = UIKit.Rect("Buttons", controls);
+            buttons.HLayout(null, 10, TextAnchor.MiddleCenter);
+            var scrollBtn = UIKit.Btn(buttons, "Scroll  <size=12>(wheel / swipe / Space)</size>", UIKit.Accent, game.TryScroll, 18, null, "⬆️");
             scrollBtn.LE(minH: 44, prefH: 44);
+            // bored of memes? end the work day now
+            var endBtn = UIKit.Btn(buttons, "Clock out early  <size=11>(end the day now)</size>", UIKit.Panel2, game.EndDayEarly, 14, null, "🏃");
+            endBtn.LE(minH: 40, prefH: 40);
             hint = UIKit.Label(controls, "Watch each meme for a moment before you can scroll.", 13, UIKit.Muted, TextAnchor.UpperCenter);
             hint.LE(prefW: 400, minH: 20);
         }
@@ -268,7 +282,7 @@ namespace ScrollOfDoom
         void BuildSocial(RectTransform p)
         {
             H3(p, "Colleagues");
-            UIKit.Label(p, "Send the top meme to someone who'll like it. Guess wrong and they call the boss.", 12, UIKit.Muted).verticalOverflow = VerticalWrapMode.Overflow;
+            UIKit.Label(p, "Send the selected meme to someone who'll like it. Guess wrong and they call the boss. With split screen, press <b>1</b>, <b>2</b>... or click a meme to pick which one you send.", 12, UIKit.Muted).verticalOverflow = VerticalWrapMode.Overflow;
             foreach (var c in GameContent.Colleagues)
             {
                 var card = UIKit.Box(p, "Colleague " + c.Name, UIKit.Panel2, 10);
@@ -388,6 +402,9 @@ namespace ScrollOfDoom
         {
             var m = Modal("RunOverOverlay", 520, out runOverOverlay);
             Title(m, "🪫", "Your phone died.");
+            runOverDied = m.GetChild(m.childCount - 1).gameObject;
+            Title(m, "🏃", "You clocked out early.");
+            runOverEarly = m.GetChild(m.childCount - 1).gameObject;
             runSummary = UIKit.Label(m, "", 16, UIKit.TextCol);
             runSummary.verticalOverflow = VerticalWrapMode.Overflow;
             runSummary.lineSpacing = 1.5f;
@@ -395,8 +412,10 @@ namespace ScrollOfDoom
             b.LE(minH: 44, prefH: 44);
         }
 
-        public void ShowRunOver(string summary)
+        public void ShowRunOver(string summary, bool early = false)
         {
+            runOverDied.SetActive(!early);
+            runOverEarly.SetActive(early);
             runSummary.text = summary;
             runOverOverlay.SetActive(true);
         }
@@ -564,24 +583,79 @@ namespace ScrollOfDoom
         {
             feed.Clear();
             cards.Clear();
+            selectRings.Clear();
             int n = run.Memes.Count;
-            int cols = n <= 2 ? 1 : 2, rows = n == 1 ? 1 : n == 2 ? 2 : n <= 4 ? 2 : 3;
-            const float pad = 6, gap = 6;
+            SizePhone(n);
+            // split screen: memes side by side in a bigger phone (2 or 3 in a row, then 2 rows of 2 or 3)
+            int cols = n <= 3 ? n : n == 4 ? 2 : 3, rows = n <= 3 ? 1 : 2;
+            const float pad = 6, gap = 6, ringW = 3;
+            run.Selected = Mathf.Clamp(run.Selected, 0, Mathf.Max(0, n - 1));
             for (int i = 0; i < n; i++)
             {
                 var m = run.Memes[i];
                 int c = i % cols, r = i / cols;
-                var card = MemeCard.Build(feed, m, phone.Gray, n > 1);
+                var anchorMin = new Vector2((float)c / cols, 1 - (float)(r + 1) / rows);
+                var anchorMax = new Vector2((float)(c + 1) / cols, 1 - (float)r / rows);
+                var offMin = new Vector2(c == 0 ? pad : gap / 2, r == rows - 1 ? pad : gap / 2);
+                var offMax = new Vector2(c == cols - 1 ? -pad : -gap / 2, r == 0 ? -pad : -gap / 2);
+                // yellow ring behind the selected card (the card itself clips its children)
+                var ring = UIKit.Box(feed, "SelectRing", MemeCard.SelectColor, 17);
+                ring.rectTransform.anchorMin = anchorMin; ring.rectTransform.anchorMax = anchorMax;
+                ring.rectTransform.offsetMin = offMin - new Vector2(ringW, ringW);
+                ring.rectTransform.offsetMax = offMax + new Vector2(ringW, ringW);
+                ring.enabled = false;
+                selectRings.Add(ring);
+                var card = MemeCard.Build(feed, m, phone.Gray, n >= 4, n > 1 ? i + 1 : 0);
                 var rt = (RectTransform)card.transform;
-                rt.anchorMin = new Vector2((float)c / cols, 1 - (float)(r + 1) / rows);
-                rt.anchorMax = new Vector2((float)(c + 1) / cols, 1 - (float)r / rows);
-                rt.offsetMin = new Vector2(c == 0 ? pad : gap / 2, r == rows - 1 ? pad : gap / 2);
-                rt.offsetMax = new Vector2(c == cols - 1 ? -pad : -gap / 2, r == 0 ? -pad : -gap / 2);
+                rt.anchorMin = anchorMin; rt.anchorMax = anchorMax;
+                rt.offsetMin = offMin; rt.offsetMax = offMax;
                 m.View = card;
                 cards.Add(card);
             }
+            RenderSelection(run);
             StopCoroutine(nameof(FeedEnter));
             StartCoroutine(nameof(FeedEnter));
+        }
+
+        /// Highlights the meme that gets sent to colleagues (only shown when there is more than one).
+        public void RenderSelection(Run run)
+        {
+            bool multi = cards.Count > 1;
+            for (int i = 0; i < cards.Count; i++)
+            {
+                bool on = multi && i == run.Selected;
+                if (cards[i]) cards[i].SetSelected(on);
+                if (i < selectRings.Count && selectRings[i]) selectRings[i].enabled = on;
+            }
+        }
+
+        /// A click (not a swipe) on the phone: select the meme under the pointer.
+        void TapAt(Vector2 screenPos, Camera cam)
+        {
+            if (cards.Count < 2) return;
+            for (int i = 0; i < cards.Count; i++)
+                if (cards[i] && RectTransformUtility.RectangleContainsScreenPoint((RectTransform)cards[i].transform, screenPos, cam))
+                {
+                    game.SelectMeme(i);
+                    return;
+                }
+        }
+
+        /// Split screen makes the phone bigger so every meme gets a full-size slot. Mirrors .phone.wide-N in style.css.
+        void SizePhone(int n)
+        {
+            float w = n <= 1 ? 340 : n == 2 ? 640 : n == 3 ? 900 : n == 4 ? 760 : 960;
+            float h = n <= 3 ? 620 : 700;
+            // stay on screen: side panels take 260 + 300, plus gaps; top bar + controls under the phone take ~190
+            var canvas = Root.rect.size;
+            if (canvas.x > 0) w = Mathf.Clamp(canvas.x - 20 - 560 - 40, 340, w);
+            if (canvas.y > 0) h = Mathf.Clamp(canvas.y - 190, 620, h);
+            layoutRt.sizeDelta = new Vector2(Mathf.Max(1200, Mathf.Min(w + 560 + 60, canvas.x > 0 ? canvas.x - 20 : w + 620)), layoutRt.sizeDelta.y);
+            phoneArea.sizeDelta = new Vector2(w, h + 140);
+            phoneRt.sizeDelta = new Vector2(w, h);
+            phoneRing.sizeDelta = new Vector2(w + 6, h + 6);
+            controlsRt.anchoredPosition = new Vector2(0, -(h + 16));
+            LayoutRebuilder.ForceRebuildLayoutImmediate(phoneRt);
         }
 
         IEnumerator FeedEnter()
@@ -778,6 +852,7 @@ namespace ScrollOfDoom
     public class PhoneInput : MonoBehaviour, IScrollHandler, IPointerDownHandler, IPointerUpHandler
     {
         public Game Game;
+        public Action<Vector2, Camera> Tap; // a click without a swipe
         float wheelAcc;
         Vector2? start;
 
@@ -798,7 +873,9 @@ namespace ScrollOfDoom
             {
                 var canvas = GetComponentInParent<Canvas>();
                 float scale = canvas ? canvas.scaleFactor : 1;
-                if ((e.position.y - start.Value.y) / scale > 40) Game.TryScroll();
+                var moved = (e.position - start.Value) / scale;
+                if (moved.y > 40) Game.TryScroll();
+                else if (moved.magnitude < 10) Tap?.Invoke(e.position, e.pressEventCamera);
             }
             start = null;
         }

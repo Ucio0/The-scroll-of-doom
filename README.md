@@ -9,7 +9,9 @@ Open `index.html` in a browser (no build step, no dependencies).
 - Scroll with the mouse wheel, a swipe, Space, or the button. You must watch each meme first (pictures 1s, GIFs 1.6s, videos 25% of their length).
 - Memes earn credits. Good-vibe categories pay more; bad ones (influencers, couples, motivational...) give debuffs.
 - Thumb pain forces a real-work break. Eye strain makes you blink (black bars). When the battery dies the run ends.
+- Bored of memes? Press **🏃 Clock out early** under the phone to end the work day right away. You keep every credit earned that day (colleagues who still owe you a meme reply pay out before you leave); the leftover battery is simply unused.
 - Spend credits in the upgrade menu: phones, split screen, platforms, meme regions, the old phone auto-scroller.
+- Split screen makes the phone bigger and shows the memes side by side (2 or 3 in a row, then 2 rows for 4 to 6 with the Tablet or Foldable). Press 1, 2, ... or click a meme to select it; the selected one (yellow frame) is the one you send.
 - Send memes to colleagues: learn their tastes, earn more, or get reported to the boss.
 - Progress is saved in `localStorage`.
 - A coin runner plays at the bottom of the phone screen: an endless 3-lane subway run. Press A and D (or the arrow keys, or tap left/right) to switch lanes, grab coins (added to your credits during a work day) and dodge the trains.

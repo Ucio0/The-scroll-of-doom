@@ -12,6 +12,17 @@ namespace ScrollOfDoom
         public Meme Meme;
         public Image Fill, ReadyBorder;
         public RectTransform Mark;
+        public Image KeyBadge;   // split screen: the "1" / "2" ... key that selects this meme
+        public Text KeyText;
+
+        public static readonly Color SelectColor = Util.Hex("#ffd60a");
+
+        public void SetSelected(bool on)
+        {
+            if (!KeyBadge) return;
+            KeyBadge.color = on ? SelectColor : Util.Hex("#2c2c3c");
+            KeyText.color = on ? Util.Hex("#111111") : Util.Hex("#ececf3");
+        }
 
         public void SetProgress(float fill, float mark, bool ready)
         {
@@ -20,9 +31,10 @@ namespace ScrollOfDoom
             ReadyBorder.enabled = ready;
         }
 
-        public static MemeCard Build(Transform parent, Meme m, bool gray, bool small)
+        /// key: the number key that selects this meme in split screen (1..6), or 0 for no key badge.
+        public static MemeCard Build(Transform parent, Meme m, bool gray, bool small, int key = 0)
         {
-            var b = new Builder { m = m, gray = gray, baseSize = small ? 9 : 13 };
+            var b = new Builder { m = m, gray = gray, baseSize = small ? 9 : 13, key = key };
             return b.Card(parent);
         }
 
@@ -31,6 +43,7 @@ namespace ScrollOfDoom
             public Meme m;
             public bool gray;
             public float baseSize;
+            public int key;
 
             int Em(float e) => Mathf.Max(6, Mathf.RoundToInt(baseSize * e));
             Color C(string hex, float a = 1) => gray ? Util.Gray(Util.Hex(hex, a)) : Util.Hex(hex, a);
@@ -58,6 +71,15 @@ namespace ScrollOfDoom
                 var head = UIKit.Rect("Head", col);
                 head.HLayout(new RectOffset(8, 8, 5, 5), 4);
                 head.LE(minH: Em(1.1f) + 10, prefH: Em(1.1f) + 10);
+                if (key > 0)
+                {
+                    var badge = UIKit.Box(head, "Key", Util.Hex("#2c2c3c"), 6);
+                    badge.HLayout(new RectOffset(5, 5, 0, 0), 0, TextAnchor.MiddleCenter);
+                    var keyText = UIKit.Label(badge.transform, key.ToString(), Em(1f), Util.Hex("#ececf3"), TextAnchor.MiddleCenter, true);
+                    keyText.horizontalOverflow = HorizontalWrapMode.Overflow;
+                    badge.LE(minW: Em(1.6f), prefW: Em(1.6f));
+                    mc.KeyBadge = badge; mc.KeyText = keyText;
+                }
                 var plat = Label(head, "@" + m.PlatformName.ToLowerInvariant(), 12f / 13f, "#c4c4d6");
                 plat.verticalOverflow = VerticalWrapMode.Truncate; // cut off instead of running under the chip
                 plat.LE(minW: 0, prefW: 0, flexW: 1);

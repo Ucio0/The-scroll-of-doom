@@ -18,7 +18,8 @@ supports both the Input System package and the old Input Manager.
 
 Controls are the same as the web version: mouse wheel, an upward swipe, Space / S / Down arrow, or
 the Scroll button to scroll; A / D or the arrow keys (or tapping either half of the runner) to switch
-lanes in the coin runner; Esc closes the settings.
+lanes in the coin runner; 1, 2, ... (or clicking a meme) to pick which split-screen meme gets sent to
+colleagues; the Clock out early button ends the work day right away; Esc closes the settings.
 
 ## What's in it
 

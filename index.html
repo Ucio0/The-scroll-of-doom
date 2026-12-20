@@ -93,6 +93,7 @@
         </div>
         <div class="controls">
           <button id="scroll-btn" class="big">⬆️ Scroll <small>(wheel / swipe / Space)</small></button>
+          <button id="end-day-btn" class="ghost" title="Bored of memes? End this work day now and go to the upgrade menu.">🏃 Clock out early <small>(end the day now)</small></button>
           <div id="hint" class="hint">Watch each meme for a moment before you can scroll.</div>
         </div>
       </section>
@@ -100,7 +101,7 @@
       <!-- right: social + side hustle -->
       <section class="panel" id="social-panel">
         <h3>Colleagues</h3>
-        <p class="muted small">Send the top meme to someone who'll like it. Guess wrong and they call the boss.</p>
+        <p class="muted small">Send the selected meme to someone who'll like it. Guess wrong and they call the boss. With split screen, press <b>1</b>, <b>2</b>… or click a meme to pick which one you send.</p>
         <div id="colleagues"></div>
         <div id="old-phone-box" class="hidden">
           <h3>Old phone 📱💥</h3>
@@ -123,7 +124,7 @@
     <!-- run over overlay -->
     <div id="runover-overlay" class="overlay hidden">
       <div class="modal">
-        <h2>🪫 Your phone died.</h2>
+        <h2 id="runover-title">🪫 Your phone died.</h2>
         <div id="run-summary"></div>
         <button id="to-shop" class="big">Go to the upgrade menu</button>
       </div>
