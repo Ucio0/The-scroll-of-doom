@@ -1,12 +1,14 @@
 // Coin runner at the bottom of the phone screen: an endless 3-lane subway-track run seen from behind.
 // A / D (or ← / →) switch lanes. Grab coins (added to your credits during a work day), dodge trains.
+// Hitting a train is GAME OVER: the runner stops and collects nothing more until the next work day starts.
 'use strict';
 
 const Runner = (() => {
   const LANES = 3, FAR = 60, D0 = 5;
   let cv, cx, W = 0, H = 0, dpr = 1;
   let lane = 1, px = 1;                 // target lane and smoothed drawn lane
-  let dist = 0, coinIn = 0.5, trainIn = 3, items = [], pops = [], streak = 0, total = 0, stun = 0;
+  let dist = 0, coinIn = 0.5, trainIn = 3, items = [], pops = [], streak = 0, total = 0;
+  let over = false, overT = 0, session = null; // game over for the current run (work day); resets when a new run starts
 
   function init() {
     const box = document.createElement('div');
@@ -26,7 +28,7 @@ const Runner = (() => {
     cv.addEventListener('pointerdown', e => { e.stopPropagation(); move(e.offsetX < W / 2 ? -1 : 1); });
   }
 
-  function move(dir) { lane = Math.max(0, Math.min(LANES - 1, lane + dir)); }
+  function move(dir) { if (over) return; lane = Math.max(0, Math.min(LANES - 1, lane + dir)); }
 
   function resize() {
     dpr = window.devicePixelRatio || 1;
@@ -53,10 +55,12 @@ const Runner = (() => {
     if (!cx) return;
     if (!W || !H || cv.clientWidth !== W) resize();
     if (!W || !H) return;
-    const playing = typeof run !== 'undefined' && run && run.active;
-    const speed = Math.min(24, 13 + dist / 400);
+    const cur = typeof run !== 'undefined' ? run : null;
+    if (cur && cur !== session) reset(cur);
+    const playing = !!(cur && cur.active) && !over;
+    if (over) overT += dt;
+    const speed = over ? 0 : Math.min(24, 13 + dist / 400);
     dist += dt * speed;
-    stun = Math.max(0, stun - dt);
     px += (lane - px) * Math.min(1, dt * 16);
 
     if (playing) {
@@ -81,13 +85,12 @@ const Runner = (() => {
     items = items.filter(it => {
       if (it.train) {
         if (!it.hit && it.d < 0.6 && it.d + it.len > 0 && it.l === me) {
-          it.hit = true; stun = 0.8; streak = 0;
+          it.hit = true; streak = 0; over = true; overT = 0; lane = me; px = me;
           Sound.play('deny');
-          pops.push({ l: it.l, t: 0, text: 'ouch!', bad: true });
         }
         return it.d + it.len > -1;
       }
-      if (it.d < 0.7 && it.d > -0.7 && it.l === me) {
+      if (!over && it.d < 0.7 && it.d > -0.7 && it.l === me) {
         streak++;
         const v = coinValue();
         if (playing && v > 0) { gainCredits(v); total += v; }
@@ -101,6 +104,12 @@ const Runner = (() => {
     pops.forEach(p => { p.t += dt; });
     pops = pops.filter(p => p.t < 0.7);
     draw();
+  }
+
+  // a new run (work day) starts a fresh runner
+  function reset(cur) {
+    session = cur; over = false; overT = 0;
+    items = []; pops = []; streak = 0; coinIn = 0.5; trainIn = 3; lane = 1; px = 1;
   }
 
   function quad(g, x1, y1, w1, x2, y2, w2) {
@@ -149,8 +158,23 @@ const Runner = (() => {
       g.fillText(p.text, xAt(p.l, 0), ground() - 58 - p.t * 30);
     });
     g.globalAlpha = 1;
+    if (over) drawGameOver();
     const el = document.getElementById('rn-total');
     if (el) el.textContent = fmt(total);
+  }
+
+  function drawGameOver() {
+    const g = cx, a = Math.min(1, overT * 4);
+    g.globalAlpha = a;
+    g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, W, H);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const pulse = 1 + Math.max(0, 0.25 - overT) * 2;
+    g.font = `900 ${Math.round(30 * pulse)}px system-ui, sans-serif`;
+    g.lineWidth = 5; g.strokeStyle = '#000'; g.strokeText('GAME OVER', W / 2, H / 2 - 8);
+    g.fillStyle = '#ff4d4d'; g.fillText('GAME OVER', W / 2, H / 2 - 8);
+    g.font = '600 11px system-ui, sans-serif'; g.fillStyle = '#ddd';
+    g.fillText('no more coins until the next work day', W / 2, H / 2 + 18);
+    g.textBaseline = 'alphabetic'; g.globalAlpha = 1;
   }
 
   function drawCoin(it) {
@@ -187,9 +211,8 @@ const Runner = (() => {
   function drawPlayer() {
     const g = cx, x = W / 2 + (px - 1) * laneW(), y = ground(), step = Math.sin(dist * 2.2);
     g.save(); g.translate(x, y);
-    if (stun > 0 && Math.floor(stun * 12) % 2) g.globalAlpha = 0.35;
     g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, 0, 14, 4, 0, 0, Math.PI * 2); g.fill();
-    g.rotate((lane - px) * 0.4);
+    g.rotate(over ? -1.2 : (lane - px) * 0.4); // knocked over on game over
     g.lineCap = 'round';
     g.strokeStyle = '#2d3142'; g.lineWidth = 6;
     g.beginPath(); g.moveTo(-5, -16); g.lineTo(-6, -2 - Math.max(0, step) * 6); g.moveTo(5, -16); g.lineTo(6, -2 - Math.max(0, -step) * 6); g.stroke();

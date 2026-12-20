@@ -7,7 +7,8 @@ namespace ScrollOfDoom
 {
     /// Coin runner at the bottom of the phone screen: an endless 3-lane subway run seen from behind
     /// (port of js/runner.js). A / D or the arrow keys switch lanes, as does tapping the left/right half.
-    /// Coins are added to your credits during a work day; trains stun you and break your streak.
+    /// Coins are added to your credits during a work day. Hitting a train is GAME OVER: the runner stops
+    /// and collects nothing more until the next work day (run) starts.
     /// Drawn as a UI mesh, rebuilt every frame (canvas coordinates: x right, y down, from the top-left).
     public class CoinRunner : MaskableGraphic, IPointerDownHandler
     {
@@ -18,8 +19,13 @@ namespace ScrollOfDoom
         class Pop { public int l; public float t; public string text; public bool bad; public Text label; }
 
         int lane = 1;
-        float px = 1, dist, coinIn = 0.5f, trainIn = 3, stun;
+        float px = 1, dist, coinIn = 0.5f, trainIn = 3;
         int streak;
+        bool over;        // game over for the current run; resets when a new run starts
+        float overT;
+        Run session;
+        Image overBox;
+        Text overTitle;
         double total;
         readonly List<Item> items = new List<Item>();
         readonly List<Pop> pops = new List<Pop>();
@@ -38,6 +44,19 @@ namespace ScrollOfDoom
 
         public void BuildHud()
         {
+            // GAME OVER overlay, built first so the coin HUD stays on top of it
+            overBox = UIKit.Box(transform, "GameOver", new Color(0, 0, 0, 0.6f));
+            overBox.rectTransform.Stretch();
+            overBox.raycastTarget = false;
+            overTitle = UIKit.Label(overBox.transform, "GAME OVER", 30, Util.Hex("#ff4d4d"), TextAnchor.MiddleCenter, true);
+            overTitle.horizontalOverflow = HorizontalWrapMode.Overflow;
+            overTitle.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 8), new Vector2(240, 40));
+            var ol = overTitle.gameObject.AddComponent<Outline>(); ol.effectColor = Color.black; ol.effectDistance = new Vector2(2, -2);
+            var sub = UIKit.Label(overBox.transform, "no more coins until the next work day", 11, Util.Hex("#dddddd"), TextAnchor.MiddleCenter);
+            sub.horizontalOverflow = HorizontalWrapMode.Overflow;
+            sub.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -18), new Vector2(240, 16));
+            overBox.gameObject.SetActive(false);
+
             var hudBox = UIKit.Box(transform, "HUD", new Color(0, 0, 0, 0.6f), 6);
             hudBox.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -6), new Vector2(90, 20));
             hudBox.HLayout(UIKit.Pad(6, 2), 4);
@@ -49,7 +68,15 @@ namespace ScrollOfDoom
             UIKit.Label(keys.transform, "<b>A</b> ◀ ▶ <b>D</b>", 12, Color.white, TextAnchor.MiddleCenter).rectTransform.Stretch();
         }
 
-        public void Move(int dir) => lane = Mathf.Clamp(lane + dir, 0, Lanes - 1);
+        public void Move(int dir) { if (!over) lane = Mathf.Clamp(lane + dir, 0, Lanes - 1); }
+
+        // a new run (work day) starts a fresh runner
+        void ResetSession(Run run)
+        {
+            session = run; over = false; overT = 0;
+            items.Clear(); streak = 0; coinIn = 0.5f; trainIn = 3; lane = 1; px = 1;
+            if (overBox) overBox.gameObject.SetActive(false);
+        }
 
         public void OnPointerDown(PointerEventData e)
         {
@@ -79,10 +106,17 @@ namespace ScrollOfDoom
             var r = rectTransform.rect;
             W = r.width; H = r.height;
             if (W <= 0 || H <= 0) return;
-            bool playing = Game && Game.CurrentRun != null && Game.CurrentRun.Active;
-            float speed = Mathf.Min(24, 13 + dist / 400);
+            var cur = Game ? Game.CurrentRun : null;
+            if (cur != null && cur != session) ResetSession(cur);
+            bool playing = cur != null && cur.Active && !over;
+            if (over) overT += dt;
+            if (over && overBox)
+            {
+                var oc = overBox.color; oc.a = 0.6f * Mathf.Min(1, overT * 4); overBox.color = oc;
+                overTitle.rectTransform.localScale = Vector3.one * (1 + Mathf.Max(0, 0.25f - overT) * 2);
+            }
+            float speed = over ? 0 : Mathf.Min(24, 13 + dist / 400);
             dist += dt * speed;
-            stun = Mathf.Max(0, stun - dt);
             px += (lane - px) * Mathf.Min(1, dt * 16);
 
             if (playing)
@@ -113,14 +147,14 @@ namespace ScrollOfDoom
                 {
                     if (!it.hit && it.d < 0.6f && it.d + it.len > 0 && it.l == me)
                     {
-                        it.hit = true; stun = 0.8f; streak = 0;
+                        it.hit = true; streak = 0; over = true; overT = 0; lane = me; px = me;
                         SoundSynth.Play("deny");
-                        AddPop(it.l, "ouch!", true);
+                        if (overBox) { overBox.gameObject.SetActive(true); }
                     }
                     if (it.d + it.len <= -1) items.RemoveAt(i);
                     continue;
                 }
-                if (it.d < 0.7f && it.d > -0.7f && it.l == me)
+                if (!over && it.d < 0.7f && it.d > -0.7f && it.l == me)
                 {
                     streak++;
                     double v = CoinValue();
@@ -306,8 +340,8 @@ namespace ScrollOfDoom
         void DrawPlayer()
         {
             float x = W / 2 + (px - 1) * LaneW, y = Ground, step = Mathf.Sin(dist * 2.2f);
-            float alpha = stun > 0 && Mathf.FloorToInt(stun * 12) % 2 == 1 ? 0.35f : 1f;
-            float rot = (lane - px) * 0.4f, cs = Mathf.Cos(rot), sn = Mathf.Sin(rot);
+            float alpha = 1f;
+            float rot = over ? -1.2f : (lane - px) * 0.4f, cs = Mathf.Cos(rot), sn = Mathf.Sin(rot); // knocked over on game over
             Vector2 T(float lx, float ly) => new Vector2(x + lx * cs - ly * sn, y + lx * sn + ly * cs);
             Color32 Col(string hex) => C(hex, alpha);
 
