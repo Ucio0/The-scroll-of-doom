@@ -42,9 +42,11 @@ button.danger { color: var(--bad); border-color: var(--bad); }
 .logo { font-weight: 800; font-size: 20px; letter-spacing: .5px; }
 .top-stats { display: flex; gap: 18px; font-size: 15px; }
 #layout {
-  display: grid; grid-template-columns: 260px 1fr 300px; gap: 20px;
+  display: grid; grid-template-columns: 260px minmax(0, 1fr) 300px; gap: 20px;
   padding: 20px; max-width: 1200px; margin: 0 auto;
 }
+/* split screen: the phone gets bigger, so give the middle column room */
+#layout.wide { max-width: 1640px; }
 @media (max-width: 900px) {
   #layout { grid-template-columns: 1fr; }
   #phone-area { order: -1; }
@@ -75,8 +77,13 @@ button.danger { color: var(--bad); border-color: var(--bad); }
 .phone {
   width: 340px; height: 620px; background: #050507; border-radius: 42px; padding: 14px 12px;
   box-shadow: 0 0 0 3px #333, 0 20px 60px rgba(0,0,0,.6); display: flex; flex-direction: column;
-  user-select: none; touch-action: none;
+  user-select: none; touch-action: none; max-width: 100%; transition: width .3s, height .3s;
 }
+/* split screen: a bigger phone so every meme gets a full-size slot */
+.phone.wide-2 { width: 640px; }
+.phone.wide-3 { width: 920px; }
+.phone.wide-4 { width: 760px; height: 780px; }
+.phone.wide-5, .phone.wide-6 { width: 960px; height: 780px; }
 .phone-notch { width: 110px; height: 18px; background: #000; border-radius: 0 0 12px 12px; margin: -6px auto 6px; }
 .phone-chin { text-align: center; font-size: 12px; color: #999; padding-top: 6px; }
 #app-tabs { display: flex; gap: 4px; padding: 0 4px 6px; overflow-x: auto; }
@@ -86,10 +93,15 @@ button.danger { color: var(--bad); border-color: var(--bad); }
 .screen { position: relative; flex: 1; border-radius: 22px; overflow: hidden; background: #111; }
 .screen.gray #feed { filter: grayscale(1) contrast(1.1); }
 #feed { height: 100%; display: grid; gap: 6px; padding: 6px; }
-#feed.slots-1 { grid-template-columns: 1fr; }
-#feed.slots-2 { grid-template-rows: 1fr 1fr; }
-#feed.slots-3, #feed.slots-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
-#feed.slots-5, #feed.slots-6 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr 1fr; }
+#feed.slots-1 { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+#feed.slots-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+#feed.slots-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+#feed.slots-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+#feed.slots-5, #feed.slots-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+#feed:not(.slots-1) .meme { cursor: pointer; }
+.meme.selected { box-shadow: 0 0 0 3px var(--sel); }
+.meme-head .key { flex: none; min-width: 1.6em; text-align: center; border-radius: 6px; padding: 0 4px; font-weight: 800; background: #2c2c3c; color: #ececf3; }
+.meme.selected .meme-head .key { background: var(--sel); color: #111; }
 #feed.enter { animation: slideUp .22s ease-out; }
 #feed.shake { animation: shake .3s; }
 @keyframes slideUp { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -109,13 +121,14 @@ button.danger { color: var(--bad); border-color: var(--bad); }
   font-size: clamp(28px, 9vh, 84px);
 }
 #feed:not(.slots-1) .meme-visual { font-size: clamp(22px, 5vh, 46px); }
+.meme { --sel: #ffd60a; }
 .fmt-gif .meme-visual span { animation: wiggle .6s infinite alternate; display: inline-block; }
 .fmt-video .meme-visual span { animation: bob 1.4s infinite ease-in-out; display: inline-block; }
 .play { position: absolute; right: 8px; bottom: 4px; font-size: 14px; opacity: .7; }
 @keyframes wiggle { from { transform: rotate(-8deg) scale(1); } to { transform: rotate(8deg) scale(1.08); } }
 @keyframes bob { 50% { transform: translateY(-10px) scale(1.05); } }
 .meme-caption { padding: 4px 10px 8px; font-size: 14px; line-height: 1.3; }
-#feed:not(.slots-1) .meme-caption { font-size: 12px; }
+#feed.slots-4 .meme-caption, #feed.slots-5 .meme-caption, #feed.slots-6 .meme-caption { font-size: 12px; }
 .meme-progress { position: relative; height: 4px; background: #000; }
 .meme-progress .fill { background: var(--good); transition: none; }
 .meme-progress .mark { position: absolute; top: -2px; width: 2px; height: 8px; background: #fff; z-index: 1; }
@@ -130,6 +143,8 @@ button.danger { color: var(--bad); border-color: var(--bad); }
 @keyframes peek { 0%, 100% { transform: translateX(30px); } 50% { transform: translateX(0); } }
 
 .controls { text-align: center; }
+#end-day-btn { margin-left: 8px; font-size: 14px; padding: 10px 14px; vertical-align: middle; }
+#end-day-btn small { font-size: 11px; opacity: .75; }
 .hint { min-height: 20px; margin-top: 8px; color: #ffcf6b; font-size: 14px; }
 
 /* ------------------------------------------------ colleagues */
@@ -246,7 +261,7 @@ button.send { font-size: 12px; padding: 6px 8px; min-width: 64px; }
 
 /* ------------------------------------------------ meme formats */
 .meme { font-size: 13px; background: #15151c; }
-#feed:not(.slots-1) .meme { font-size: 8.5px; }
+#feed.slots-4 .meme, #feed.slots-5 .meme, #feed.slots-6 .meme { font-size: 10px; }
 .meme-body { flex: 1; min-height: 0; display: flex; }
 .tpl { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; line-height: 1.25; }
 .tpl .art { position: relative; overflow: hidden; flex: 1; min-height: 0; }

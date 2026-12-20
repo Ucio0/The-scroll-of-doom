@@ -273,8 +273,14 @@ namespace ScrollOfDoom
         {
             if (run == null || !run.Active || run.Working) return;
             if (run.Cooldown(cid) > 0) return;
-            var m = run.Memes.FirstOrDefault(IsReady);
-            if (m == null) { ui.Toast("Watch a meme first, then send it."); return; }
+            run.Selected = Mathf.Clamp(run.Selected, 0, run.Memes.Count - 1);
+            int idx = run.Selected;
+            var m = run.Memes.Count > 0 ? run.Memes[idx] : null;
+            if (m == null || !IsReady(m))
+            {
+                ui.Toast(run.Memes.Count > 1 ? $"Watch meme {idx + 1} first, then send it (or press 1-{run.Memes.Count} to pick another)." : "Watch a meme first, then send it.");
+                return;
+            }
 
             var col = GameContent.Colleague(cid);
             double bas = MemeValue(m.WithVibe(1)); // reaction value doesn't care about your mood
@@ -308,10 +314,20 @@ namespace ScrollOfDoom
                 ui.Toast($"{col.Name}: \"lol ok\" +{Util.Fmt(bas * 0.5)}", "", col.Face);
             }
 
-            run.Memes.Remove(m);
+            // a fresh meme takes the sent one's place, so the other memes keep their slots (and number keys)
+            run.Memes[idx] = MakeMeme();
             run.MemesSeen++;
-            FillFeed();
+            ui.RenderFeed(run, CurrentPhone);
             ui.RenderColleagues(run, Save);
+        }
+
+        /// Split screen: pick which meme (0-based) gets sent to colleagues. Keys 1..6, or click the meme.
+        public void SelectMeme(int i)
+        {
+            if (run == null || !run.Active || run.Working || i < 0 || i >= run.Memes.Count || run.Selected == i) return;
+            run.Selected = i;
+            SoundSynth.Play("click");
+            ui.RenderSelection(run);
         }
 
         // ---------------------------------------------------------------- real work break
@@ -371,6 +387,8 @@ namespace ScrollOfDoom
             if (InputCompat.ScrollPressed && !ui.ModalOpen && !IntroCutscene.Playing) TryScroll();
             if (InputCompat.LeftPressed) ui.Runner.Move(-1);
             if (InputCompat.RightPressed) ui.Runner.Move(1);
+            int digit = InputCompat.DigitPressed;
+            if (digit >= 0 && !ui.ModalOpen && !IntroCutscene.Playing) SelectMeme(digit);
         }
 
         void Tick(float dt)
@@ -451,22 +469,35 @@ namespace ScrollOfDoom
 
         // ---------------------------------------------------------------- run end + shop
 
-        void EndRun()
+        /// "Clock out early": bored of memes, end the work day right now. You keep everything earned so far,
+        /// colleagues who still owe you a meme reply send it before you leave, and the rest of the battery is unused.
+        public void EndDayEarly()
         {
-            SoundSynth.Play("dead");
+            if (run == null || !run.Active || IntroCutscene.Playing) return;
+            foreach (var r in run.Replies) GainCredits(r.Value);
+            run.Replies.Clear();
+            EndRun(true);
+        }
+
+        void EndRun(bool early = false)
+        {
+            SoundSynth.Play(early ? "workDone" : "dead");
             run.Active = false;
             run.Working = false;
             ui.ShowWork(false);
             bool best = run.RunCredits > Save.stats.bestRun;
             if (best) Save.stats.bestRun = run.RunCredits;
+            int left = Mathf.Max(0, Mathf.CeilToInt(run.Battery / run.BatteryMax * 100));
             string summary =
-                $"Day {Save.day} is over. You \"worked\" until {GameUI.ClockText(run)}.\n\n" +
+                (early
+                    ? $"Day {Save.day} is over. Bored of memes, you left at {GameUI.ClockText(run)} with {left}% battery left.\n\n"
+                    : $"Day {Save.day} is over. You \"worked\" until {GameUI.ClockText(run)}.\n\n") +
                 $"Memes seen: <b>{run.MemesSeen}</b>\n" +
                 $"Memes sent: <b>{run.Sent}</b>\n" +
                 $"Credits earned: <b>{Util.Fmt(run.RunCredits)}</b>{(best ? "  <color=#3ddc84>New best!</color>" : "")}";
             Save.day++;
             Save.Write(true);
-            ui.ShowRunOver(summary);
+            ui.ShowRunOver(summary, early);
         }
 
         public void OpenShop()

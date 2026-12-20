@@ -31,6 +31,7 @@ namespace ScrollOfDoom
         public readonly List<Meme> Memes = new List<Meme>();
         public double RunCredits;
         public int MemesSeen, Sent;
+        public int Selected; // which meme (0-based) gets sent to colleagues; keys 1..6 pick it
         public string Platform;
         public float WorkProgress, BlinkUntil, BlinkStrength, NextBlinkAt = 3, OldPhoneTimer;
         public readonly Dictionary<string, float> Cooldowns = new Dictionary<string, float>();

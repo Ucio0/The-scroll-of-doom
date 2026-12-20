@@ -89,6 +89,7 @@ function newRun() {
     eye: 0,
     effects: [],
     memes: [],
+    selected: 0,        // which meme (0-based) gets sent to colleagues; keys 1..6 pick it
     runCredits: 0,
     memesSeen: 0,
     sent: 0,
@@ -266,8 +267,13 @@ function gainCredits(n) {
 function sendToColleague(cid) {
   if (!run || !run.active || run.working) return;
   if ((run.cooldowns[cid] || 0) > 0) return;
-  const m = run.memes.find(isReady);
-  if (!m) { toast('Watch a meme first, then send it.'); return; }
+  run.selected = clamp(run.selected, 0, run.memes.length - 1);
+  const idx = run.selected;
+  const m = run.memes[idx];
+  if (!m || !isReady(m)) {
+    toast(run.memes.length > 1 ? `Watch meme ${idx + 1} first, then send it (or press 1–${run.memes.length} to pick another).` : 'Watch a meme first, then send it.');
+    return;
+  }
 
   const col = COLLEAGUES.find(c => c.id === cid);
   const known = save.known[cid] || (save.known[cid] = {});
@@ -296,10 +302,23 @@ function sendToColleague(cid) {
     toast(`${col.face} ${col.name}: "lol ok" +${fmt(base * 0.5)}`);
   }
 
-  run.memes = run.memes.filter(x => x !== m);
+  // a fresh meme takes the sent one's place, so the other memes keep their slots (and number keys)
+  run.memes[idx] = makeMeme();
   run.memesSeen++;
-  fillFeed();
+  renderFeed();
   renderColleagues();
+}
+
+function selectMeme(i) {
+  if (!run || !run.active || run.working || i < 0 || i >= run.memes.length) return;
+  if (run.selected === i) return;
+  run.selected = i;
+  Sound.play('click');
+  renderSelection();
+}
+
+function renderSelection() {
+  run.memes.forEach((m, i) => { if (m.el) m.el.classList.toggle('selected', run.memes.length > 1 && i === run.selected); });
 }
 
 // ---------------------------------------------------------------- real work break
@@ -417,10 +436,15 @@ function frame(now) {
 function renderFeed() {
   const feed = $('feed');
   const phone = currentPhone();
-  feed.className = `slots-${run.memes.length}`;
+  const n = run.memes.length;
+  feed.className = `slots-${n}`;
+  // split screen: a bigger phone with the memes side by side instead of squashed on top of each other
+  $('phone').className = n > 1 ? `phone wide-${n}` : 'phone';
+  $('layout').classList.toggle('wide', n > 1);
+  run.selected = clamp(run.selected, 0, n - 1);
   $('screen').classList.toggle('gray', phone.gray);
   feed.innerHTML = '';
-  run.memes.forEach(m => {
+  run.memes.forEach((m, i) => {
     const cat = CATEGORIES[m.cat];
     const fmtDef = FORMATS[m.format];
     const el = document.createElement('div');
@@ -429,6 +453,7 @@ function renderFeed() {
     const regionTag = m.region ? `<span class="region">${REGIONS[m.region].icon}</span>` : '';
     el.innerHTML = `
       <div class="meme-head">
+        ${n > 1 ? `<span class="key" title="Press ${i + 1} to select this meme">${i + 1}</span>` : ''}
         <span class="plat">@${escapeHtml(m.platformName.toLowerCase())}</span>
         ${regionTag}
         <span class="chip">${escapeHtml(cat.name)}</span>
@@ -440,6 +465,7 @@ function renderFeed() {
     m.fillEl = el.querySelector('.meme-progress .fill');
     feed.appendChild(el);
   });
+  renderSelection();
   feed.classList.remove('enter'); void feed.offsetWidth; feed.classList.add('enter');
 }
 
@@ -559,15 +585,28 @@ function floatText(text, kind, anchor) {
 
 // ---------------------------------------------------------------- run end + shop
 
-function endRun() {
-  Sound.play('dead');
+// "Clock out early": bored of memes, end the work day right now. You keep everything earned so far,
+// colleagues who still owe you a meme reply send it before you leave, and the rest of the battery is unused.
+function endDayEarly() {
+  if (!run || !run.active) return;
+  run.replies.forEach(r => gainCredits(r.value));
+  run.replies = [];
+  endRun(true);
+}
+
+function endRun(early = false) {
+  if (early) Sound.play('workDone'); else Sound.play('dead');
   run.active = false;
   run.working = false;
   $('work-overlay').classList.add('hidden');
   const best = run.runCredits > save.stats.bestRun;
   if (best) save.stats.bestRun = run.runCredits;
+  const left = Math.max(0, Math.ceil(run.battery / run.batteryMax * 100));
+  $('runover-title').textContent = early ? '🏃 You clocked out early.' : '🪫 Your phone died.';
   $('run-summary').innerHTML = `
-    <p>Day ${save.day} is over. You "worked" until ${$('work-clock').textContent}.</p>
+    <p>Day ${save.day} is over. ${early
+      ? `Bored of memes, you left at ${$('work-clock').textContent} with ${left}% battery left.`
+      : `You "worked" until ${$('work-clock').textContent}.`}</p>
     <ul class="summary">
       <li>🖼️ Memes seen: <b>${run.memesSeen}</b></li>
       <li>📤 Memes sent: <b>${run.sent}</b></li>
@@ -709,6 +748,11 @@ function playIntro(done) {
 
 function bindInput() {
   $('scroll-btn').addEventListener('click', tryScroll);
+  $('end-day-btn').addEventListener('click', endDayEarly);
+  $('feed').addEventListener('click', e => {
+    const el = e.target.closest('.meme');
+    if (el && run) selectMeme(run.memes.findIndex(m => m.el === el));
+  });
 
   let wheelAcc = 0;
   $('phone').addEventListener('wheel', e => {
@@ -727,6 +771,9 @@ function bindInput() {
   });
 
   document.addEventListener('keydown', e => {
+    // 1..6 (top row or numpad): pick which meme is selected for sending
+    const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+    if (digit && $('shop-overlay').classList.contains('hidden')) { selectMeme(+digit[1] - 1); return; }
     if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'KeyS') {
       if (!$('shop-overlay').classList.contains('hidden')) return;
       e.preventDefault();
